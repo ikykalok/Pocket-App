@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: the widget's three actions (MainActivity.quickAdd). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/ic_shortcut_expense"
+        android:shortcutId="add_expense"
+        android:shortcutShortLabel="@string/shortcut_add_expense">
+        <intent
+            android:action="com.ikykalok.pocket.ADD_EXPENSE"
+            android:targetClass="com.ikykalok.pocket.MainActivity"
+            android:targetPackage="com.ikykalok.pocket" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_income"
+        android:shortcutId="add_income"
+        android:shortcutShortLabel="@string/shortcut_add_income">
+        <intent
+            android:action="com.ikykalok.pocket.ADD_INCOME"
+            android:targetClass="com.ikykalok.pocket.MainActivity"
+            android:targetPackage="com.ikykalok.pocket" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_voice"
+        android:shortcutId="add_voice"
+        android:shortcutShortLabel="@string/quick_add_voice">
+        <intent
+            android:action="com.ikykalok.pocket.ADD_VOICE"
+            android:targetClass="com.ikykalok.pocket.MainActivity"
+            android:targetPackage="com.ikykalok.pocket" />
+    </shortcut>
+</shortcuts>

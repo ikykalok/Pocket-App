@@ -1,0 +1,24 @@
+pkgbase = pocket-sense-bin
+	pkgdesc = Offline, encrypted personal finance tracker, in English and Arabic
+	pkgver = 2.9.0
+	pkgrel = 1
+	url = https://github.com/software-ace/PocketSense
+	arch = x86_64
+	license = GPL-3.0-or-later
+	depends = gtk3
+	depends = libsecret
+	depends = sqlite
+	depends = libglvnd
+	depends = glib2
+	depends = glibc
+	depends = gcc-libs
+	optdepends = libpulse: parecord, for voice entry
+	optdepends = org.freedesktop.secrets: keyring to hold the database key (GNOME Keyring or KWallet)
+	provides = pocket-sense
+	conflicts = pocket-sense
+	options = !strip
+	options = !debug
+	source = https://github.com/software-ace/PocketSense/releases/download/v2.9.0/PocketSense-v2.9.0-linux-x64.deb
+	sha256sums = 1bc5f1b6565b9f037a5b16a28f940da7adb449031fda8c6511472079a41df134
+
+pkgname = pocket-sense-bin
