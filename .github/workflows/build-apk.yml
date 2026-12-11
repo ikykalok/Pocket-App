@@ -63,7 +63,7 @@ jobs:
         run: ls -lh build/app/outputs/flutter-apk/Pocket-v*.apk
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Pocket-v1.0.1-APK
           path: build/app/outputs/flutter-apk/Pocket-v*.apk
