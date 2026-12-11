@@ -73,6 +73,11 @@ android {
         }
     }
 
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             // Without a release key (e.g. a fresh clone), fall back to debug

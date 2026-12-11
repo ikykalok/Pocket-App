@@ -1,0 +1,110 @@
+name: Auto Build & Release APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError"
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: Extract App Name & Version
+        id: meta
+        run: |
+          VERSION_NAME=$(sed -n 's/^version: *\([^+]*\)+.*/\1/p' pubspec.yaml | tr -d '\r\n ')
+          if [ -z "$VERSION_NAME" ]; then
+            echo "::error::Could not extract versionName from pubspec.yaml"
+            exit 1
+          fi
+          APP_NAME="Pocket"
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "app_name=$APP_NAME" >> "$GITHUB_OUTPUT"
+          echo "Detected: $APP_NAME v$VERSION_NAME"
+
+      - name: Get Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Set up release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Using release keystore from secrets."
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret found; falling back to debug signing so APK is installable."
+          fi
+
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      - name: Build Release APK
+        id: build
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          flutter build apk --release
+          APK_SOURCE=$(find build/app/outputs/flutter-apk android/app/build/outputs/apk/release -maxdepth 2 -type f -name "*.apk" 2>/dev/null | head -n 1)
+          if [ -z "$APK_SOURCE" ] || [ ! -s "$APK_SOURCE" ]; then
+            echo "::error::No non-empty release APK found!"
+            exit 1
+          fi
+          mkdir -p dist
+          TARGET_APK="dist/${{ steps.meta.outputs.app_name }} v${{ steps.meta.outputs.version }}.apk"
+          cp "$APK_SOURCE" "$TARGET_APK"
+          ls -lh "$TARGET_APK"
+          echo "apk_path=$TARGET_APK" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare Release Notes
+        run: |
+          if [ ! -s release.md ]; then
+            echo "# ${{ steps.meta.outputs.app_name }} v${{ steps.meta.outputs.version }}" > release.md
+            echo "" >> release.md
+            echo "Automated release build for ${{ steps.meta.outputs.app_name }} v${{ steps.meta.outputs.version }}." >> release.md
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: ${{ steps.meta.outputs.app_name }} v${{ steps.meta.outputs.version }}
+          body_path: release.md
+          files: ${{ steps.build.outputs.apk_path }}
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
