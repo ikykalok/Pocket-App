@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -128,7 +129,7 @@ class AppSettings {
       appIcon.value = appIconById(await _prefs.getString(_appIconKey)).id;
       if (!privateScreen.value) await _applyPrivateScreen();
       if (defaultTargetPlatform == TargetPlatform.android) {
-        await _syncActiveAppIcon();
+        unawaited(_syncActiveAppIcon());
       }
     } catch (_) {
       // Unreadable preferences: follow the system language, show onboarding.

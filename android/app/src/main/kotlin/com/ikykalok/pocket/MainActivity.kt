@@ -13,6 +13,7 @@ import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
 // FlutterFragmentActivity, not FlutterActivity: the biometric prompt
 // (local_auth, androidx.biometric) is a fragment and needs one to attach to.
@@ -29,14 +30,15 @@ class MainActivity : FlutterFragmentActivity() {
     // An Account widget tapped before it had an account (BalanceWidgets):
     // Dart takes the one from launch, and is sent later ones.
     private var pendingWidgetChoice: Int? = null
+    private val iconExecutor = Executors.newSingleThreadExecutor()
 
     // Keeps balances out of the recent-apps preview, screenshots and screen
     // recordings, as banking apps do. On from the start; Settings → Security
     // can turn it off (pocketsense/window below).
     override fun onCreate(savedInstanceState: Bundle?) {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
-        enableHighRefreshRate()
         super.onCreate(savedInstanceState)
+        enableHighRefreshRate()
         // Not again when Android recreates the activity with the same intent.
         if (savedInstanceState == null) {
             pendingQuickAdd = quickAdd(intent)
@@ -109,20 +111,30 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pocketsense/app_icon").setMethodCallHandler { call, result ->
             when (call.method) {
                 "getIcon" -> {
-                    try {
-                        result.success(AppIconManager.getActiveIcon(applicationContext))
-                    } catch (e: Exception) {
-                        result.error("ICON_READ_FAILED", e.message, null)
+                    iconExecutor.execute {
+                        try {
+                            val active = AppIconManager.getActiveIcon(applicationContext)
+                            runOnUiThread { result.success(active) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("ICON_READ_FAILED", e.message, null) }
+                        }
                     }
                 }
                 "setIcon" -> {
                     val iconId = call.arguments as? String
                     if (iconId == null || !AppIconManager.isSupported(iconId)) {
                         result.error("INVALID_ICON", "Unknown icon id: $iconId", null)
-                    } else if (AppIconManager.setActiveIcon(applicationContext, iconId)) {
-                        result.success(true)
                     } else {
-                        result.error("ICON_SWITCH_FAILED", "Could not switch launcher icon to $iconId", null)
+                        iconExecutor.execute {
+                            val ok = AppIconManager.setActiveIcon(applicationContext, iconId)
+                            runOnUiThread {
+                                if (ok) {
+                                    result.success(true)
+                                } else {
+                                    result.error("ICON_SWITCH_FAILED", "Could not switch launcher icon to $iconId", null)
+                                }
+                            }
+                        }
                     }
                 }
                 else -> result.notImplemented()
@@ -208,6 +220,7 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        iconExecutor.shutdown()
         multicastLock?.let { if (it.isHeld) it.release() }
         super.onDestroy()
     }

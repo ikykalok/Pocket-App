@@ -57,6 +57,7 @@ class _AppIconScreenState extends State<AppIconScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 640),
                   child: ListView.builder(
+                    addAutomaticKeepAlives: false,
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     itemCount: appIconCatalogue.length + 1,
                     itemBuilder: (context, index) {
@@ -78,14 +79,16 @@ class _AppIconScreenState extends State<AppIconScreen> {
                       final isLast = index == appIconCatalogue.length;
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 3),
-                        child: _AppIconCard(
-                          key: ValueKey(option.id),
-                          option: option,
-                          selected: selected,
-                          enabled: !_switching,
-                          isFirst: isFirst,
-                          isLast: isLast,
-                          onTap: () => _selectIcon(option),
+                        child: RepaintBoundary(
+                          child: _AppIconCard(
+                            key: ValueKey(option.id),
+                            option: option,
+                            selected: selected,
+                            enabled: !_switching,
+                            isFirst: isFirst,
+                            isLast: isLast,
+                            onTap: () => _selectIcon(option),
+                          ),
                         ),
                       );
                     },
@@ -209,8 +212,8 @@ class _IconPreview extends StatelessWidget {
           width: 52,
           height: 52,
           fit: BoxFit.contain,
-          cacheWidth: 192,
-          cacheHeight: 192,
+          cacheWidth: 144,
+          cacheHeight: 144,
           errorBuilder: (_, _, _) => Icon(
             Icons.apps_rounded,
             size: 28,

@@ -51,12 +51,16 @@ app.*.map.json
 
 # Local machine config (SDK path) and generated caches
 android/local.properties
+android/key.properties
 android/.android/
 android/.gradle/
 android/app/build/
 *.apk
 *.aab
+*.jks
 *.keystore
+LOCAL_SIGNING_BACKUP_DO_NOT_PUSH.txt
+orignal app/
 !android/app/src/main/**
 
 # Widget Preview related

@@ -9,7 +9,7 @@ import '../l10n/l10n.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  static const _version = String.fromEnvironment('FLUTTER_BUILD_NAME', defaultValue: '1.0.1');
+  static const _version = String.fromEnvironment('FLUTTER_BUILD_NAME', defaultValue: '1.0.2');
   static String get _buildType => kReleaseMode ? 'RELEASE' : (kProfileMode ? 'PROFILE' : 'DEBUG');
   static const _upiId = '7014180967@fam';
 

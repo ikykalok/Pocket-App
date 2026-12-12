@@ -17,7 +17,7 @@ val keystoreProperties = Properties().apply {
 }
 fun signingValue(prop: String, env: String): String? =
     keystoreProperties.getProperty(prop) ?: System.getenv(env)
-val releaseStoreFile = signingValue("storeFile", "ANDROID_KEYSTORE_PATH")
+val releaseStoreFile = signingValue("storeFile", "KEYSTORE_FILE") ?: signingValue("storeFile", "ANDROID_KEYSTORE_PATH")
 
 android {
     namespace = "com.ikykalok.pocket"
@@ -48,13 +48,13 @@ android {
     }
 
     signingConfigs {
-        if (releaseStoreFile != null) {
-            create("release") {
+        create("release") {
+            if (releaseStoreFile != null) {
                 storeFile = file(releaseStoreFile)
-                storePassword = signingValue("storePassword", "ANDROID_KEYSTORE_PASSWORD")
-                keyAlias = signingValue("keyAlias", "ANDROID_KEY_ALIAS")
-                keyPassword = signingValue("keyPassword", "ANDROID_KEY_PASSWORD")
             }
+            storePassword = signingValue("storePassword", "KEYSTORE_PASSWORD") ?: signingValue("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = signingValue("keyAlias", "KEY_ALIAS") ?: signingValue("keyAlias", "ANDROID_KEY_ALIAS")
+            keyPassword = signingValue("keyPassword", "KEY_PASSWORD") ?: signingValue("keyPassword", "ANDROID_KEY_PASSWORD")
         }
     }
 
@@ -80,15 +80,7 @@ android {
 
     buildTypes {
         release {
-            // Without a release key (e.g. a fresh clone), fall back to debug
-            // signing so `flutter run --release` still works. CI refuses to
-            // publish in that case — see .github/workflows/release.yml.
-            // UNSIGNED_RELEASE=1 builds unsigned: F-Droid signs with its own key.
-            signingConfig = when {
-                System.getenv("UNSIGNED_RELEASE") == "1" -> null
-                releaseStoreFile != null -> signingConfigs.getByName("release")
-                else -> signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

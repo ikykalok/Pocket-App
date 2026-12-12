@@ -56,29 +56,33 @@ jobs:
       - name: Get Flutter dependencies
         run: flutter pub get --enforce-lockfile
 
-      - name: Set up release signing
+      - name: Configure Permanent Release Signing
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-            echo "Using release keystore from secrets."
-          else
-            echo "No ANDROID_KEYSTORE_BASE64 secret found; falling back to debug signing so APK is installable."
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing one or more required signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD)."
+            exit 1
           fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/pocket-release.jks
+          cat <<EOF > android/key.properties
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=pocket-release.jks
+          EOF
+          echo "Permanent release keystore and key.properties configured."
 
       - name: Make gradlew executable
         run: chmod +x android/gradlew
 
       - name: Build Release APK
         id: build
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          flutter build apk --release
+          flutter build apk --release --dart-define=FLUTTER_BUILD_NAME=${{ steps.meta.outputs.version }}
           APK_SOURCE=$(find build/app/outputs/flutter-apk android/app/build/outputs/apk/release -maxdepth 2 -type f -name "*.apk" 2>/dev/null | head -n 1)
           if [ -z "$APK_SOURCE" ] || [ ! -s "$APK_SOURCE" ]; then
             echo "::error::No non-empty release APK found!"
@@ -89,6 +93,11 @@ jobs:
           cp "$APK_SOURCE" "$TARGET_APK"
           ls -lh "$TARGET_APK"
           echo "apk_path=$TARGET_APK" >> "$GITHUB_OUTPUT"
+
+      - name: Verify APK Signature
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$APKSIGNER" verify --print-certs "${{ steps.build.outputs.apk_path }}"
 
       - name: Prepare Release Notes
         run: |
