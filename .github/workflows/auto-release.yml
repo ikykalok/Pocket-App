@@ -82,7 +82,7 @@ jobs:
       - name: Build Release APK
         id: build
         run: |
-          flutter build apk --release --dart-define=FLUTTER_BUILD_NAME=${{ steps.meta.outputs.version }}
+          flutter build apk --release
           APK_SOURCE=$(find build/app/outputs/flutter-apk android/app/build/outputs/apk/release -maxdepth 2 -type f -name "*.apk" 2>/dev/null | head -n 1)
           if [ -z "$APK_SOURCE" ] || [ ! -s "$APK_SOURCE" ]; then
             echo "::error::No non-empty release APK found!"
