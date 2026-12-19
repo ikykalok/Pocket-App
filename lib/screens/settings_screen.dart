@@ -10,14 +10,13 @@ import '../security/biometrics.dart';
 import '../security/pin_flows.dart';
 import '../settings/home_layout_screen.dart';
 import '../settings/manage_accounts_screen.dart';
-import '../settings/app_icon.dart';
 import '../settings/app_settings.dart';
 import '../settings/app_style.dart';
 import '../settings/currency_picker.dart';
 import '../settings/language_picker.dart';
 import '../utils/format.dart';
 import 'about_screen.dart';
-import 'app_icon_screen.dart';
+import 'appearance_screen.dart';
 import 'backup_actions.dart';
 import 'csv_actions.dart';
 import 'categories_screen.dart';
@@ -240,24 +239,15 @@ class _AppearanceSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return ListenableBuilder(
-      listenable: Listenable.merge([AppSettings.appStyle, AppSettings.theme, AppSettings.widgetStyle, AppSettings.appIcon]),
+      listenable: Listenable.merge([AppSettings.appStyle, AppSettings.widgetStyle]),
       builder: (context, _) {
-        final plain = AppSettings.appStyle.value == WidgetStyle.plain;
-        final currentIcon = appIconById(AppSettings.appIcon.value);
         return Column(children: [
           ListTile(
             leading: const Icon(Icons.palette_outlined),
-            title: Text(l.appStyle),
-            subtitle: Text(l.widgetStyleName(AppSettings.appStyle.value.name)),
-            trailing: StyleSwatch(AppSettings.appStyle.value),
-            onTap: () => _pickAppStyle(context),
-          ),
-          ListTile(
-            enabled: plain,
-            leading: const Icon(Icons.dark_mode_outlined),
-            title: Text(l.theme),
-            subtitle: Text(plain ? l.themeName(AppSettings.theme.value.name) : l.themeOnlyPlain),
-            onTap: () => _pickTheme(context),
+            title: Text(l.appearance),
+            subtitle: const Text('Themes, colors, and UI layout'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppearanceScreen())),
           ),
           if (defaultTargetPlatform == TargetPlatform.android)
             ListTile(
@@ -266,13 +256,6 @@ class _AppearanceSection extends StatelessWidget {
               subtitle: Text(l.widgetStyleName(AppSettings.widgetStyle.value.name)),
               onTap: () => _pickWidgetStyle(context),
             ),
-          ListTile(
-            leading: const Icon(Icons.apps_rounded),
-            title: Text(l.appIcon),
-            subtitle: Text(currentIcon.name),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppIconScreen())),
-          ),
         ]);
       },
     );

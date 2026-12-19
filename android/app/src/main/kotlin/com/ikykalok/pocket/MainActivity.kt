@@ -89,17 +89,23 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pocketsense/window").setMethodCallHandler { call, result ->
-            if (call.method == "setSecure") {
-                val secure = call.arguments as? Boolean
-                if (secure == null) {
-                    result.error("INVALID_ARGS", "Expected Boolean", null)
-                } else {
-                    if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            when (call.method) {
+                "setSecure" -> {
+                    val secure = call.arguments as? Boolean
+                    if (secure == null) {
+                        result.error("INVALID_ARGS", "Expected Boolean", null)
+                    } else {
+                        if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        result.success(null)
+                    }
+                }
+                "setHighRefreshRate" -> {
+                    val enabled = call.arguments as? Boolean ?: true
+                    if (enabled) enableHighRefreshRate() else resetRefreshRate()
                     result.success(null)
                 }
-            } else {
-                result.notImplemented()
+                else -> result.notImplemented()
             }
         }
         backgroundChannel(flutterEngine)
@@ -134,6 +140,31 @@ class MainActivity : FlutterFragmentActivity() {
                                     result.error("ICON_SWITCH_FAILED", "Could not switch launcher icon to $iconId", null)
                                 }
                             }
+                        }
+                    }
+                }
+                "isCustomIconSupported" -> {
+                    result.success(CustomIconShortcut.isSupported(applicationContext))
+                }
+                "pinCustomIcon" -> {
+                    val path = call.argument<String>("path")
+                    val label = call.argument<String>("label") ?: "Pocket"
+                    if (path.isNullOrEmpty()) {
+                        result.error("INVALID_ARGS", "Missing image path", null)
+                    } else {
+                        iconExecutor.execute {
+                            val source = CustomIconShortcut.decodeFile(path)
+                            val status = if (source == null) {
+                                "failed"
+                            } else {
+                                val rendered = CustomIconShortcut.render(source)
+                                when (CustomIconShortcut.pin(applicationContext, rendered, label)) {
+                                    CustomIconShortcut.PinResult.REQUESTED -> "requested"
+                                    CustomIconShortcut.PinResult.UPDATED -> "updated"
+                                    CustomIconShortcut.PinResult.FAILED -> "failed"
+                                }
+                            }
+                            runOnUiThread { result.success(status) }
                         }
                     }
                 }
@@ -210,6 +241,16 @@ class MainActivity : FlutterFragmentActivity() {
             } catch (_: Exception) {
                 // Keep default refresh rate if display mode query is unsupported.
             }
+        }
+    }
+
+    private fun resetRefreshRate() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                val params = window.attributes
+                params.preferredDisplayModeId = 0
+                window.attributes = params
+            } catch (_: Exception) {}
         }
     }
 

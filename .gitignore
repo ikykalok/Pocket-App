@@ -61,6 +61,8 @@ android/app/build/
 *.keystore
 LOCAL_SIGNING_BACKUP_DO_NOT_PUSH.txt
 orignal app/
+appreance/
+new icon/
 !android/app/src/main/**
 
 # Widget Preview related

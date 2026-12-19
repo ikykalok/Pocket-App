@@ -1,10 +1,12 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../settings/app_icon.dart';
 import '../settings/app_settings.dart';
 
-/// Gallery for choosing the Pocket Sense Android launcher icon.
+/// Gallery for choosing the Pocket Android launcher icon or pinning a custom icon.
 class AppIconScreen extends StatefulWidget {
   const AppIconScreen({super.key});
 
@@ -13,6 +15,7 @@ class AppIconScreen extends StatefulWidget {
 }
 
 class _AppIconScreenState extends State<AppIconScreen> {
+  static const _channel = MethodChannel('pocketsense/app_icon');
   bool _switching = false;
 
   Future<void> _selectIcon(AppIconOption option) async {
@@ -30,6 +33,71 @@ class _AppIconScreenState extends State<AppIconScreen> {
             duration: const Duration(seconds: 3),
           ),
         );
+    } finally {
+      if (mounted) setState(() => _switching = false);
+    }
+  }
+
+  Future<void> _pickCustomIcon() async {
+    if (_switching) return;
+    try {
+      final supported = await _channel.invokeMethod<bool>('isCustomIconSupported') ?? false;
+      if (!supported) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text('Your launcher does not support custom pinned icons')));
+        return;
+      }
+
+      final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+      final path = picked?.files.single.path;
+      if (path == null || path.isEmpty || !mounted) return;
+
+      final labelCtrl = TextEditingController(text: 'Pocket');
+      final confirmed = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Custom icon'),
+          content: TextField(
+            controller: labelCtrl,
+            maxLength: 24,
+            decoration: const InputDecoration(
+              labelText: 'App label',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.l10n.cancel)),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, labelCtrl.text.trim()),
+              child: const Text('Add to Home'),
+            ),
+          ],
+        ),
+      );
+      labelCtrl.dispose();
+      if (confirmed == null || !mounted) return;
+
+      setState(() => _switching = true);
+      final status = await _channel.invokeMethod<String>('pinCustomIcon', {
+        'path': path,
+        'label': confirmed.isEmpty ? 'Pocket' : confirmed,
+      });
+      if (!mounted) return;
+      final msg = switch (status) {
+        'requested' => 'Confirm adding the custom icon on your home screen',
+        'updated' => 'Custom home screen icon updated',
+        _ => 'Could not create custom home screen icon',
+      };
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 3)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Could not create custom home screen icon')));
     } finally {
       if (mounted) setState(() => _switching = false);
     }
@@ -59,11 +127,20 @@ class _AppIconScreenState extends State<AppIconScreen> {
                   child: ListView.builder(
                     addAutomaticKeepAlives: false,
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    itemCount: appIconCatalogue.length + 1,
+                    itemCount: appIconCatalogue.length + 2,
                     itemBuilder: (context, index) {
                       if (index == 0) {
                         return Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 8, 4, 14),
+                          padding: const EdgeInsets.only(bottom: 18),
+                          child: _CustomIconCard(
+                            enabled: !_switching,
+                            onTap: _pickCustomIcon,
+                          ),
+                        );
+                      }
+                      if (index == 1) {
+                        return Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
                           child: Text(
                             l.appIconChoose,
                             style: theme.textTheme.titleSmall?.copyWith(
@@ -73,10 +150,10 @@ class _AppIconScreenState extends State<AppIconScreen> {
                           ),
                         );
                       }
-                      final option = appIconCatalogue[index - 1];
+                      final option = appIconCatalogue[index - 2];
                       final selected = option.id == selectedId;
-                      final isFirst = index == 1;
-                      final isLast = index == appIconCatalogue.length;
+                      final isFirst = index == 2;
+                      final isLast = index == appIconCatalogue.length + 1;
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 3),
                         child: RepaintBoundary(
@@ -97,6 +174,61 @@ class _AppIconScreenState extends State<AppIconScreen> {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _CustomIconCard extends StatelessWidget {
+  const _CustomIconCard({required this.enabled, required this.onTap});
+
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final radius = BorderRadius.circular(20);
+    return Material(
+      color: cs.surfaceContainerLow,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: enabled ? onTap : null,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.4)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: Row(
+            children: [
+              Icon(Icons.image_outlined, size: 28, color: cs.primary),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Custom icon',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Use a picture from your gallery as an icon on your home screen',
+                      style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -131,13 +263,13 @@ class _AppIconCard extends StatelessWidget {
     );
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration: const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         color: selected ? cs.surfaceContainerHigh : cs.surfaceContainerLow,
         borderRadius: radius,
         border: Border.all(
-          color: selected ? cs.primary : cs.outlineVariant.withValues(alpha: 0.5),
+          color: selected ? cs.primary : cs.outlineVariant.withValues(alpha: 0.45),
           width: selected ? 1.5 : 1,
         ),
       ),
@@ -170,7 +302,7 @@ class _AppIconCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         option.description,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: cs.onSurfaceVariant,
@@ -211,7 +343,7 @@ class _IconPreview extends StatelessWidget {
           assetPath,
           width: 52,
           height: 52,
-          fit: BoxFit.contain,
+          fit: BoxFit.cover,
           cacheWidth: 144,
           cacheHeight: 144,
           errorBuilder: (_, _, _) => Icon(

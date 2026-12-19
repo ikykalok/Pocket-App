@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'dart:io' show File;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -9,9 +10,34 @@ import '../utils/format.dart';
 import 'app_icon.dart';
 import 'language_picker.dart';
 
-/// Light or dark, or the device's choice. Black is dark with a pure-black
-/// background: AMOLED screens leave those pixels off.
-enum AppTheme { system, light, dark, black }
+/// Theme mode options matching the Theme & Colours screen.
+enum AppTheme {
+  nothing,
+  nothingLight,
+  system,
+  light,
+  dark,
+  amoled,
+  monochrome,
+  monochromeOled;
+
+  static const AppTheme black = amoled;
+}
+
+/// Bundled and custom font options for expressive typography.
+enum AppFont {
+  system('System Default', 'Use the default system font', null),
+  googleSans('Google Sans', 'Use Google Sans font', 'GoogleSansFlex'),
+  sansFlex('Sans Flex', 'Use Sans Flex font', 'SansFlex'),
+  outfit('Outfit', 'Use Outfit font', 'Outfit'),
+  plusJakartaSans('Plus Jakarta Sans', 'Use Plus Jakarta Sans font', 'PlusJakartaSans'),
+  custom('Custom', 'Use a custom font', 'CustomUserFont');
+
+  const AppFont(this.label, this.description, this.fontFamily);
+  final String label;
+  final String description;
+  final String? fontFamily;
+}
 
 /// How the Android home-screen widgets look (BalanceWidgets.kt has the same names).
 enum WidgetStyle { leather, coins, lcd, receipt, plain }
@@ -41,11 +67,21 @@ class AppSettings {
   static const _whatsNewKey = 'whatsNew.seen';
   static const _themeKey = 'theme';
   static const _appIconKey = 'appIcon';
+  static const _selectedFontKey = 'selectedFont';
+  static const _customFontPathKey = 'customFontPath';
+  static const _dynamicColorKey = 'dynamicColor';
+  static const _seedColorKey = 'seedColor';
+  static const _highRefreshRateKey = 'highRefreshRate';
 
   /// The chosen UI language, or null to follow the system.
   static final ValueNotifier<Locale?> locale = ValueNotifier(null);
 
   static final theme = ValueNotifier(AppTheme.system);
+  static final selectedFont = ValueNotifier(AppFont.system);
+  static final customFontPath = ValueNotifier('');
+  static final dynamicColor = ValueNotifier(true);
+  static final seedColor = ValueNotifier(0xFF1E88E5);
+  static final highRefreshRate = ValueNotifier(true);
 
   /// First-run onboarding progress: 0 = choose data, 1 = security, 2 = done.
   /// Saved per step, so closing the app mid-way resumes where it stopped
@@ -108,7 +144,18 @@ class AppSettings {
     try {
       final code = await _prefs.getString(_localeKey);
       locale.value = parseLocaleTag(code);
-      theme.value = AppTheme.values.asNameMap()[await _prefs.getString(_themeKey)] ?? AppTheme.system;
+      final savedTheme = await _prefs.getString(_themeKey);
+      theme.value = savedTheme == 'black'
+          ? AppTheme.amoled
+          : (AppTheme.values.asNameMap()[savedTheme] ?? AppTheme.system);
+      selectedFont.value = AppFont.values.asNameMap()[await _prefs.getString(_selectedFontKey)] ?? AppFont.system;
+      customFontPath.value = await _prefs.getString(_customFontPathKey) ?? '';
+      if (selectedFont.value == AppFont.custom && customFontPath.value.isNotEmpty) {
+        await loadCustomFont(customFontPath.value);
+      }
+      dynamicColor.value = await _prefs.getBool(_dynamicColorKey) ?? true;
+      seedColor.value = await _prefs.getInt(_seedColorKey) ?? 0xFF1E88E5;
+      highRefreshRate.value = await _prefs.getBool(_highRefreshRateKey) ?? true;
       onboardingStep = await _prefs.getInt(_onboardingKey) ?? 0;
       autoBackup.value = (
         dir: await _prefs.getString(_autoDirKey),
@@ -130,6 +177,7 @@ class AppSettings {
       if (!privateScreen.value) await _applyPrivateScreen();
       if (defaultTargetPlatform == TargetPlatform.android) {
         unawaited(_syncActiveAppIcon());
+        unawaited(_applyHighRefreshRate());
       }
     } catch (_) {
       // Unreadable preferences: follow the system language, show onboarding.
@@ -241,6 +289,56 @@ class AppSettings {
   static Future<void> setTheme(AppTheme value) async {
     theme.value = value;
     await _prefs.setString(_themeKey, value.name);
+  }
+
+  static Future<void> setSelectedFont(AppFont value) async {
+    selectedFont.value = value;
+    await _prefs.setString(_selectedFontKey, value.name);
+  }
+
+  static Future<bool> loadCustomFont(String path) async {
+    if (kIsWeb || path.isEmpty) return false;
+    try {
+      final file = File(path);
+      if (!await file.exists()) return false;
+      final bytes = await file.readAsBytes();
+      final loader = FontLoader('CustomUserFont')
+        ..addFont(Future.value(ByteData.sublistView(bytes)));
+      await loader.load();
+      return true;
+    } catch (e, st) {
+      debugPrint('AppSettings.loadCustomFont($path) failed: $e\n$st');
+      return false;
+    }
+  }
+
+  static Future<void> setCustomFontPath(String path) async {
+    customFontPath.value = path;
+    await _prefs.setString(_customFontPathKey, path);
+  }
+
+  static Future<void> setDynamicColor(bool enabled) async {
+    dynamicColor.value = enabled;
+    await _prefs.setBool(_dynamicColorKey, enabled);
+  }
+
+  static Future<void> setSeedColor(int colorValue) async {
+    seedColor.value = colorValue;
+    await _prefs.setInt(_seedColorKey, colorValue);
+  }
+
+  static Future<void> setHighRefreshRate(bool enabled) async {
+    highRefreshRate.value = enabled;
+    await _prefs.setBool(_highRefreshRateKey, enabled);
+    await _applyHighRefreshRate();
+  }
+
+  static Future<void> _applyHighRefreshRate() async {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        await _window.invokeMethod('setHighRefreshRate', highRefreshRate.value);
+      } catch (_) {}
+    }
   }
 
   /// Switches the launcher icon on Android and persists the selection.

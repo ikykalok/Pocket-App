@@ -310,9 +310,9 @@ class StyleSwatch extends StatelessWidget {
   Widget build(BuildContext context) {
     // Plain shows as it is now: light or dark.
     final dark = switch (AppSettings.theme.value) {
-      AppTheme.system => MediaQuery.platformBrightnessOf(context) == Brightness.dark,
-      AppTheme.light => false,
-      AppTheme.dark || AppTheme.black => true,
+      AppTheme.system || AppTheme.monochrome => MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+      AppTheme.light || AppTheme.nothingLight => false,
+      AppTheme.dark || AppTheme.amoled || AppTheme.nothing || AppTheme.monochromeOled => true,
     };
     final s = styleScheme(style) ??
         ColorScheme.fromSeed(seedColor: dark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5), brightness: dark ? Brightness.dark : Brightness.light);
