@@ -65,13 +65,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivityPopArtPink"
+            android:name=".MainActivityIcon01"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_pop_art_pink"
-            android:roundIcon="@mipmap/ic_launcher_pop_art_pink_round">
+            android:icon="@mipmap/ic_launcher_icon_01"
+            android:roundIcon="@mipmap/ic_launcher_icon_01_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -79,13 +79,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivityEmeraldMuse"
+            android:name=".MainActivityIcon02"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_emerald_muse"
-            android:roundIcon="@mipmap/ic_launcher_emerald_muse_round">
+            android:icon="@mipmap/ic_launcher_icon_02"
+            android:roundIcon="@mipmap/ic_launcher_icon_02_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -93,13 +93,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivityMidnightBokeh"
+            android:name=".MainActivityIcon03"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_midnight_bokeh"
-            android:roundIcon="@mipmap/ic_launcher_midnight_bokeh_round">
+            android:icon="@mipmap/ic_launcher_icon_03"
+            android:roundIcon="@mipmap/ic_launcher_icon_03_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -107,13 +107,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivityCrimsonRoyal"
+            android:name=".MainActivityIcon04"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_crimson_royal"
-            android:roundIcon="@mipmap/ic_launcher_crimson_royal_round">
+            android:icon="@mipmap/ic_launcher_icon_04"
+            android:roundIcon="@mipmap/ic_launcher_icon_04_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -121,13 +121,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivityGoldenAura"
+            android:name=".MainActivityIcon05"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_golden_aura"
-            android:roundIcon="@mipmap/ic_launcher_golden_aura_round">
+            android:icon="@mipmap/ic_launcher_icon_05"
+            android:roundIcon="@mipmap/ic_launcher_icon_05_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -135,13 +135,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivityAmberGlow"
+            android:name=".MainActivityIcon06"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_amber_glow"
-            android:roundIcon="@mipmap/ic_launcher_amber_glow_round">
+            android:icon="@mipmap/ic_launcher_icon_06"
+            android:roundIcon="@mipmap/ic_launcher_icon_06_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -149,13 +149,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivityCoastalSun"
+            android:name=".MainActivityIcon07"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_coastal_sun"
-            android:roundIcon="@mipmap/ic_launcher_coastal_sun_round">
+            android:icon="@mipmap/ic_launcher_icon_07"
+            android:roundIcon="@mipmap/ic_launcher_icon_07_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -163,13 +163,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivityCopperChic"
+            android:name=".MainActivityIcon08"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_copper_chic"
-            android:roundIcon="@mipmap/ic_launcher_copper_chic_round">
+            android:icon="@mipmap/ic_launcher_icon_08"
+            android:roundIcon="@mipmap/ic_launcher_icon_08_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -177,13 +177,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivityBillieEilish"
+            android:name=".MainActivityIcon09"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_billie_eilish"
-            android:roundIcon="@mipmap/ic_launcher_billie_eilish_round">
+            android:icon="@mipmap/ic_launcher_icon_09"
+            android:roundIcon="@mipmap/ic_launcher_icon_09_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -191,13 +191,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivityCobaltKiss"
+            android:name=".MainActivityIcon10"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_cobalt_kiss"
-            android:roundIcon="@mipmap/ic_launcher_cobalt_kiss_round">
+            android:icon="@mipmap/ic_launcher_icon_10"
+            android:roundIcon="@mipmap/ic_launcher_icon_10_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -205,13 +205,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivityStageSmile"
+            android:name=".MainActivityIcon11"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_stage_smile"
-            android:roundIcon="@mipmap/ic_launcher_stage_smile_round">
+            android:icon="@mipmap/ic_launcher_icon_11"
+            android:roundIcon="@mipmap/ic_launcher_icon_11_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -219,13 +219,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivityAuburnSmile"
+            android:name=".MainActivityIcon12"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_auburn_smile"
-            android:roundIcon="@mipmap/ic_launcher_auburn_smile_round">
+            android:icon="@mipmap/ic_launcher_icon_12"
+            android:roundIcon="@mipmap/ic_launcher_icon_12_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -233,13 +233,643 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity-alias>
         <activity-alias
-            android:name=".MainActivitySpiralCat"
+            android:name=".MainActivityIcon13"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:label="Pocket"
-            android:icon="@mipmap/ic_launcher_spiral_cat"
-            android:roundIcon="@mipmap/ic_launcher_spiral_cat_round">
+            android:icon="@mipmap/ic_launcher_icon_13"
+            android:roundIcon="@mipmap/ic_launcher_icon_13_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon14"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_14"
+            android:roundIcon="@mipmap/ic_launcher_icon_14_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon15"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_15"
+            android:roundIcon="@mipmap/ic_launcher_icon_15_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon16"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_16"
+            android:roundIcon="@mipmap/ic_launcher_icon_16_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon17"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_17"
+            android:roundIcon="@mipmap/ic_launcher_icon_17_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon18"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_18"
+            android:roundIcon="@mipmap/ic_launcher_icon_18_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon19"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_19"
+            android:roundIcon="@mipmap/ic_launcher_icon_19_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon20"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_20"
+            android:roundIcon="@mipmap/ic_launcher_icon_20_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon21"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_21"
+            android:roundIcon="@mipmap/ic_launcher_icon_21_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon22"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_22"
+            android:roundIcon="@mipmap/ic_launcher_icon_22_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon23"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_23"
+            android:roundIcon="@mipmap/ic_launcher_icon_23_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon24"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_24"
+            android:roundIcon="@mipmap/ic_launcher_icon_24_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon25"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_25"
+            android:roundIcon="@mipmap/ic_launcher_icon_25_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon26"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_26"
+            android:roundIcon="@mipmap/ic_launcher_icon_26_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon27"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_27"
+            android:roundIcon="@mipmap/ic_launcher_icon_27_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon28"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_28"
+            android:roundIcon="@mipmap/ic_launcher_icon_28_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon29"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_29"
+            android:roundIcon="@mipmap/ic_launcher_icon_29_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon30"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_30"
+            android:roundIcon="@mipmap/ic_launcher_icon_30_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon31"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_31"
+            android:roundIcon="@mipmap/ic_launcher_icon_31_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon32"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_32"
+            android:roundIcon="@mipmap/ic_launcher_icon_32_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon33"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_33"
+            android:roundIcon="@mipmap/ic_launcher_icon_33_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon34"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_34"
+            android:roundIcon="@mipmap/ic_launcher_icon_34_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon35"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_35"
+            android:roundIcon="@mipmap/ic_launcher_icon_35_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon36"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_36"
+            android:roundIcon="@mipmap/ic_launcher_icon_36_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon37"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_37"
+            android:roundIcon="@mipmap/ic_launcher_icon_37_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon38"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_38"
+            android:roundIcon="@mipmap/ic_launcher_icon_38_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon39"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_39"
+            android:roundIcon="@mipmap/ic_launcher_icon_39_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon40"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_40"
+            android:roundIcon="@mipmap/ic_launcher_icon_40_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon41"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_41"
+            android:roundIcon="@mipmap/ic_launcher_icon_41_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon42"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_42"
+            android:roundIcon="@mipmap/ic_launcher_icon_42_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon43"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_43"
+            android:roundIcon="@mipmap/ic_launcher_icon_43_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon44"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_44"
+            android:roundIcon="@mipmap/ic_launcher_icon_44_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon45"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_45"
+            android:roundIcon="@mipmap/ic_launcher_icon_45_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon46"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_46"
+            android:roundIcon="@mipmap/ic_launcher_icon_46_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon47"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_47"
+            android:roundIcon="@mipmap/ic_launcher_icon_47_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon48"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_48"
+            android:roundIcon="@mipmap/ic_launcher_icon_48_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon49"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_49"
+            android:roundIcon="@mipmap/ic_launcher_icon_49_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon50"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_50"
+            android:roundIcon="@mipmap/ic_launcher_icon_50_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon51"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_51"
+            android:roundIcon="@mipmap/ic_launcher_icon_51_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon52"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_52"
+            android:roundIcon="@mipmap/ic_launcher_icon_52_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon53"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_53"
+            android:roundIcon="@mipmap/ic_launcher_icon_53_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon54"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_54"
+            android:roundIcon="@mipmap/ic_launcher_icon_54_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon55"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_55"
+            android:roundIcon="@mipmap/ic_launcher_icon_55_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon56"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_56"
+            android:roundIcon="@mipmap/ic_launcher_icon_56_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon57"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_57"
+            android:roundIcon="@mipmap/ic_launcher_icon_57_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityIcon58"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Pocket"
+            android:icon="@mipmap/ic_launcher_icon_58"
+            android:roundIcon="@mipmap/ic_launcher_icon_58_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

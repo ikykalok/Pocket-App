@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.2+3
+version: 1.0.3+4
 
 environment:
   sdk: ^3.14.0
@@ -104,6 +104,27 @@ flutter:
         - asset: assets/fonts/NotoSansArabic-Regular.ttf
         - asset: assets/fonts/NotoSansArabic-Bold.ttf
           weight: 700
+    - family: GoogleSansFlex
+      fonts:
+        - asset: assets/fonts/google_sans_flex.ttf
+    - family: SansFlex
+      fonts:
+        - asset: assets/fonts/sans_flex.ttf
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/outfit.ttf
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/plus_jakarta_sans.ttf
+    - family: DotGothic16
+      fonts:
+        - asset: assets/fonts/dot_gothic_16.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/inter.ttf
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/jetbrains_mono.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -1,15 +1,13 @@
-# Pocket v1.0.2
+# Pocket v1.0.3
 
-## ⚡ Performance & Smoothness
-- **Eliminated Startup & UI Thread Blocking:** Moved Android `PackageManager` launcher-icon queries and `activity-alias` updates off the main UI thread onto a dedicated background executor.
-- **Instant Startup:** Deferred startup launcher-icon synchronization so app launch is immediate with zero main-thread stalls.
-- **Smoother Scrolling & High Refresh Rate:** Improved high refresh rate display mode selection timing in `MainActivity`, added `RepaintBoundary` isolation, and optimized icon thumbnail decoding (`144x144`) in **Settings → Appearance → App Icon**.
-
-## 🔐 Permanent Release Signing
-- Configured permanent release keystore signing (`pocket-release`) in Gradle and GitHub Actions so all future APK updates from **v1.0.2** onward install seamlessly over the existing app without uninstalling.
+## 🎨 Complete Appearance Overhaul
+- **New Appearance Hub:** Added a dedicated **Settings → Appearance** section with **App Icon**, **App Font**, **Theme & Colours**, and **Enable high refresh rate** toggle.
+- **58 New Uncropped App Icons + Custom Icon:** Replaced all legacy alternate icons with **58 brand-new uncropped square icons** (while keeping the original **Pocket** icon untouched) and added **Custom icon** support to pin any gallery image to your home screen.
+- **App Font & Custom Font Import:** Added live **Typography Preview**, **System Default**, **Google Sans**, **Sans Flex**, **Outfit**, **Plus Jakarta Sans**, and **Custom Font (`.ttf`/`.otf`)** import.
+- **Theme & Colours Engine:** Ported all **8 Theme Modes** (**NOTHING**, **NOTHING LIGHT**, **Follow system**, **Light**, **Dark**, **AMOLED**, **Monochrome**, **Monochrome OLED**) plus **Dynamic Colour Palette** and custom accent color swatches.
 
 ## 🛠️ Maintenance
-- Updated app version to **1.0.2** (`versionCode 3`) across the app and About screen.
-- Hardened CI release verification to validate APK signing before publishing.
+- Bumped app version to **1.0.3** (`versionCode 4`).
+- Optimized icon preview thumbnails and lazy list rendering for smooth 60–120Hz scrolling.
 
 <!-- Future updates: always update release.md with the new version header and concise structured changelog whenever the app is updated. -->
