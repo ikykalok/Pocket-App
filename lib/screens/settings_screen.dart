@@ -11,7 +11,6 @@ import '../security/pin_flows.dart';
 import '../settings/home_layout_screen.dart';
 import '../settings/manage_accounts_screen.dart';
 import '../settings/app_settings.dart';
-import '../settings/app_style.dart';
 import '../settings/currency_picker.dart';
 import '../settings/language_picker.dart';
 import '../utils/format.dart';
