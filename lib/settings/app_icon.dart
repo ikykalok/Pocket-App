@@ -11,6 +11,9 @@ class AppIconOption {
   final String name;
   final String description;
   final String assetPath;
+
+  String get androidAlias =>
+      id == 'default' ? 'com.ikykalok.pocket.MainActivityDefault' : 'com.ikykalok.pocket.MainActivityIcon${id.substring(5)}';
 }
 
 /// All launcher icons bundled in the app (default Pocket icon + 60 curated icons).

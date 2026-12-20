@@ -262,13 +262,6 @@ class _NothingModeCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  Future<void> _selectTheme(AppTheme mode) async {
-    if (AppSettings.appStyle.value != WidgetStyle.plain) {
-      await AppSettings.setAppStyle(WidgetStyle.plain);
-    }
-    await AppSettings.setTheme(mode);
-  }
-
   @override
   Widget build(BuildContext context) {
     final tokens = darkPreview ? NothingThemeTokens.dark : NothingThemeTokens.light;
@@ -351,13 +344,6 @@ class _StandardModeCard extends StatelessWidget {
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
-
-  Future<void> _selectTheme(AppTheme mode) async {
-    if (AppSettings.appStyle.value != WidgetStyle.plain) {
-      await AppSettings.setAppStyle(WidgetStyle.plain);
-    }
-    await AppSettings.setTheme(mode);
-  }
 
   @override
   Widget build(BuildContext context) {

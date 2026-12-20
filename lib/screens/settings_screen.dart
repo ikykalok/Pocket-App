@@ -170,46 +170,6 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-Future<void> _pickTheme(BuildContext context) async {
-  final l = context.l10n;
-  final picked = await showDialog<AppTheme>(
-    context: context,
-    builder: (ctx) => SimpleDialog(
-      title: Text(l.theme),
-      children: [
-        RadioGroup<AppTheme>(
-          groupValue: AppSettings.theme.value,
-          onChanged: (v) => Navigator.pop(ctx, v),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final t in AppTheme.values) RadioListTile<AppTheme>(value: t, title: Text(l.themeName(t.name))),
-          ]),
-        ),
-      ],
-    ),
-  );
-  if (picked != null) await AppSettings.setTheme(picked);
-}
-
-Future<void> _pickAppStyle(BuildContext context) async {
-  final l = context.l10n;
-  final picked = await showDialog<WidgetStyle>(
-    context: context,
-    builder: (ctx) => SimpleDialog(
-      title: Text(l.appStyle),
-      children: [
-        RadioGroup<WidgetStyle>(
-          groupValue: AppSettings.appStyle.value,
-          onChanged: (v) => Navigator.pop(ctx, v),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final s in appStyles) RadioListTile<WidgetStyle>(value: s, title: Text(l.widgetStyleName(s.name)), secondary: StyleSwatch(s)),
-          ]),
-        ),
-      ],
-    ),
-  );
-  if (picked != null) await AppSettings.setAppStyle(picked);
-}
-
 Future<void> _pickWidgetStyle(BuildContext context) async {
   final l = context.l10n;
   final picked = await showDialog<WidgetStyle>(
