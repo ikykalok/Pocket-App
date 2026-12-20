@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_settings.dart';
@@ -35,7 +36,7 @@ class NothingThemeTokens extends ThemeExtension<NothingThemeTokens> {
     surface2: Color(0xFF1C1C1E),
     border: Color(0xFF2A2A2D),
     textPrimary: Color(0xFFFFFFFF),
-    textSecondary: Color(0xFF8E8E93),
+    textSecondary: Color(0xFF9E9E9E),
   );
 
   static const light = NothingThemeTokens(
@@ -46,7 +47,7 @@ class NothingThemeTokens extends ThemeExtension<NothingThemeTokens> {
     surface2: Color(0xFFE8E8EA),
     border: Color(0xFFD4D4D8),
     textPrimary: Color(0xFF000000),
-    textSecondary: Color(0xFF636366),
+    textSecondary: Color(0xFF555555),
   );
 
   static const none = NothingThemeTokens(
@@ -122,41 +123,33 @@ ColorScheme _toGrayscaleScheme(ColorScheme s) => s.copyWith(
 ColorScheme _pureBlackScheme(ColorScheme s) => s.copyWith(
       surface: Colors.black,
       surfaceContainerLowest: Colors.black,
-      surfaceContainerLow: const Color(0xFF0C0C0C),
+      surfaceContainerLow: const Color(0xFF0D0D0D),
       surfaceContainer: const Color(0xFF141414),
       surfaceContainerHigh: const Color(0xFF1B1B1B),
       surfaceContainerHighest: const Color(0xFF222222),
+      outlineVariant: const Color(0xFF262626),
     );
 
-TextTheme _buildExpressiveTextTheme(TextTheme base, String? displayFont, {bool isNothing = false}) {
-  if (isNothing) {
-    return base.copyWith(
-      displayLarge: base.displayLarge?.copyWith(fontFamily: 'DotGothic16'),
-      displayMedium: base.displayMedium?.copyWith(fontFamily: 'DotGothic16'),
-      displaySmall: base.displaySmall?.copyWith(fontFamily: 'DotGothic16'),
-      headlineLarge: base.headlineLarge?.copyWith(fontFamily: 'DotGothic16'),
-      headlineMedium: base.headlineMedium?.copyWith(fontFamily: 'DotGothic16'),
-      headlineSmall: base.headlineSmall?.copyWith(fontFamily: 'DotGothic16'),
-      titleLarge: base.titleLarge?.copyWith(fontFamily: 'DotGothic16'),
-      titleMedium: base.titleMedium?.copyWith(fontFamily: 'Inter'),
-      titleSmall: base.titleSmall?.copyWith(fontFamily: 'Inter'),
-      bodyLarge: base.bodyLarge?.copyWith(fontFamily: 'Inter'),
-      bodyMedium: base.bodyMedium?.copyWith(fontFamily: 'Inter'),
-      bodySmall: base.bodySmall?.copyWith(fontFamily: 'Inter'),
-    );
+TextTheme _applyFontToTextTheme(
+  TextTheme base, {
+  required String? userFontFamily,
+  required bool isNothing,
+}) {
+  if (userFontFamily != null) {
+    return base.apply(fontFamily: userFontFamily);
   }
-  if (displayFont == null) return base;
-  return base.copyWith(
-    displayLarge: base.displayLarge?.copyWith(fontFamily: displayFont),
-    displayMedium: base.displayMedium?.copyWith(fontFamily: displayFont),
-    displaySmall: base.displaySmall?.copyWith(fontFamily: displayFont),
-    headlineLarge: base.headlineLarge?.copyWith(fontFamily: displayFont),
-    headlineMedium: base.headlineMedium?.copyWith(fontFamily: displayFont),
-    headlineSmall: base.headlineSmall?.copyWith(fontFamily: displayFont),
-    titleLarge: base.titleLarge?.copyWith(fontFamily: displayFont),
-    titleMedium: base.titleMedium?.copyWith(fontFamily: displayFont),
-    titleSmall: base.titleSmall?.copyWith(fontFamily: displayFont),
-  );
+  if (isNothing) {
+    return base.apply(fontFamily: 'Inter').copyWith(
+          displayLarge: base.displayLarge?.copyWith(fontFamily: 'DotGothic16'),
+          displayMedium: base.displayMedium?.copyWith(fontFamily: 'DotGothic16'),
+          displaySmall: base.displaySmall?.copyWith(fontFamily: 'DotGothic16'),
+          headlineLarge: base.headlineLarge?.copyWith(fontFamily: 'DotGothic16'),
+          headlineMedium: base.headlineMedium?.copyWith(fontFamily: 'DotGothic16'),
+          headlineSmall: base.headlineSmall?.copyWith(fontFamily: 'DotGothic16'),
+          titleLarge: base.titleLarge?.copyWith(fontFamily: 'DotGothic16'),
+        );
+  }
+  return base;
 }
 
 ThemeData buildPocketTheme({
@@ -181,8 +174,11 @@ ThemeData buildPocketTheme({
   ColorScheme scheme;
   if (isNothing) {
     final t = brightness == Brightness.dark ? NothingThemeTokens.dark : NothingThemeTokens.light;
-    scheme = ColorScheme(
+    scheme = ColorScheme.fromSeed(
+      seedColor: nothingRed,
       brightness: brightness,
+      surface: t.canvas,
+    ).copyWith(
       primary: nothingRed,
       onPrimary: Colors.white,
       primaryContainer: t.surface2,
@@ -227,16 +223,23 @@ ThemeData buildPocketTheme({
     }
   }
 
+  final userFontFamily = selectedFont.fontFamily;
   final baseTheme = ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
     visualDensity: VisualDensity.adaptivePlatformDensity,
+    fontFamily: userFontFamily ?? (isNothing ? 'Inter' : null),
     fontFamilyFallback: fallback,
   );
 
-  final textTheme = _buildExpressiveTextTheme(
+  final textTheme = _applyFontToTextTheme(
     baseTheme.textTheme,
-    selectedFont.fontFamily,
+    userFontFamily: userFontFamily,
+    isNothing: isNothing,
+  );
+  final primaryTextTheme = _applyFontToTextTheme(
+    baseTheme.primaryTextTheme,
+    userFontFamily: userFontFamily,
     isNothing: isNothing,
   );
 
@@ -244,23 +247,98 @@ ThemeData buildPocketTheme({
       ? (brightness == Brightness.dark ? NothingThemeTokens.dark : NothingThemeTokens.light)
       : NothingThemeTokens.none;
 
+  final overlayStyle = brightness == Brightness.dark
+      ? SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: scheme.surface,
+          systemNavigationBarIconBrightness: Brightness.light,
+        )
+      : SystemUiOverlayStyle.dark.copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: scheme.surface,
+          systemNavigationBarIconBrightness: Brightness.dark,
+        );
+
+  final cardShape = isNothing || (isPureBlack && brightness == Brightness.dark)
+      ? RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: isNothing ? nothingTokens.border : scheme.outlineVariant),
+        )
+      : null;
+
   return baseTheme.copyWith(
     scaffoldBackgroundColor: scheme.surface,
-    canvasColor: isPureBlack && brightness == Brightness.dark ? scheme.surfaceContainer : null,
-    bottomNavigationBarTheme: isPureBlack && brightness == Brightness.dark
-        ? BottomNavigationBarThemeData(backgroundColor: scheme.surface)
-        : null,
+    canvasColor: isPureBlack && brightness == Brightness.dark ? scheme.surfaceContainer : scheme.surface,
     textTheme: textTheme,
+    primaryTextTheme: primaryTextTheme,
     appBarTheme: AppBarTheme(
-      backgroundColor: isNothing ? nothingTokens.canvas : Colors.transparent,
+      backgroundColor: isNothing ? nothingTokens.canvas : scheme.surface,
       foregroundColor: scheme.onSurface,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
+      systemOverlayStyle: overlayStyle,
       titleTextStyle: textTheme.titleLarge?.copyWith(
-        fontWeight: isNothing ? FontWeight.normal : FontWeight.w600,
+        fontWeight: isNothing && userFontFamily == null ? FontWeight.normal : FontWeight.w600,
         color: scheme.onSurface,
       ),
     ),
+    cardTheme: CardThemeData(
+      color: isNothing ? nothingTokens.surface1 : scheme.surfaceContainerLow,
+      surfaceTintColor: Colors.transparent,
+      elevation: isNothing || isPureBlack ? 0 : null,
+      shape: cardShape,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: isNothing ? nothingTokens.surface1 : scheme.surfaceContainerHigh,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: textTheme.headlineSmall?.copyWith(color: scheme.onSurface),
+      contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: isNothing ? nothingTokens.surface1 : scheme.surfaceContainerLow,
+      surfaceTintColor: Colors.transparent,
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: isNothing ? nothingTokens.surface1 : scheme.surfaceContainerHigh,
+      surfaceTintColor: Colors.transparent,
+      textStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurface),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: isNothing
+          ? nothingTokens.surface1
+          : (isPureBlack && brightness == Brightness.dark ? Colors.black : scheme.surfaceContainer),
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: isNothing ? nothingRed.withValues(alpha: 0.16) : scheme.secondaryContainer,
+      iconTheme: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return IconThemeData(
+          color: selected
+              ? (isNothing ? nothingRed : scheme.onSecondaryContainer)
+              : scheme.onSurfaceVariant,
+        );
+      }),
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return textTheme.labelMedium?.copyWith(
+          color: selected
+              ? (isNothing ? nothingRed : scheme.onSurface)
+              : scheme.onSurfaceVariant,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+        );
+      }),
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: isNothing ? nothingTokens.surface1 : scheme.surface,
+      indicatorColor: isNothing ? nothingRed.withValues(alpha: 0.16) : scheme.secondaryContainer,
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: isNothing ? nothingRed : scheme.primaryContainer,
+      foregroundColor: isNothing ? Colors.white : scheme.onPrimaryContainer,
+    ),
+    bottomNavigationBarTheme: isPureBlack && brightness == Brightness.dark
+        ? BottomNavigationBarThemeData(backgroundColor: scheme.surface)
+        : null,
     extensions: [
       styleColors(WidgetStyle.plain, brightness),
       nothingTokens,

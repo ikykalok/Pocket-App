@@ -23,11 +23,11 @@ class _AppFontScreenState extends State<AppFontScreen> {
     if (_importing || kIsWeb) return;
     setState(() => _importing = true);
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFile(
         type: FileType.custom,
-        allowedExtensions: ['ttf', 'otf'],
+        allowedExtensions: const ['ttf', 'otf'],
       );
-      final srcPath = result?.files.single.path;
+      final srcPath = result?.path;
       if (srcPath == null || srcPath.isEmpty || !mounted) return;
 
       final dbDir = await getDatabasesPath();

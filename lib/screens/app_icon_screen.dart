@@ -18,13 +18,75 @@ class _AppIconScreenState extends State<AppIconScreen> {
   static const _channel = MethodChannel('pocketsense/app_icon');
   bool _switching = false;
 
-  Future<void> _selectIcon(AppIconOption option) async {
+  Future<void> _confirmAndSelectIcon(AppIconOption option) async {
     if (_switching || AppSettings.appIcon.value == option.id) return;
+
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final l = context.l10n;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        icon: Center(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.asset(
+              option.assetPath,
+              width: 68,
+              height: 68,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.medium,
+              cacheWidth: 192,
+              cacheHeight: 192,
+            ),
+          ),
+        ),
+        title: const Text('Apply App Icon?', textAlign: TextAlign.center),
+        content: Text(
+          "Switch Pocket's launcher icon to \"${option.name}\"? Your home screen may briefly refresh to apply the change.",
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actionsPadding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    side: BorderSide(color: cs.outlineVariant),
+                  ),
+                  child: Text(l.cancel),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: const Text('OK'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
     setState(() => _switching = true);
     try {
       final ok = await AppSettings.setAppIcon(option.id);
       if (!mounted) return;
-      final l = context.l10n;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -50,8 +112,8 @@ class _AppIconScreenState extends State<AppIconScreen> {
         return;
       }
 
-      final picked = await FilePicker.platform.pickFiles(type: FileType.image);
-      final path = picked?.files.single.path;
+      final picked = await FilePicker.pickFile(type: FileType.image);
+      final path = picked?.path;
       if (path == null || path.isEmpty || !mounted) return;
 
       final labelCtrl = TextEditingController(text: 'Pocket');
@@ -119,7 +181,7 @@ class _AppIconScreenState extends State<AppIconScreen> {
             return RadioGroup<String>(
               groupValue: selectedId,
               onChanged: (value) {
-                if (value != null) _selectIcon(appIconById(value));
+                if (value != null) _confirmAndSelectIcon(appIconById(value));
               },
               child: Center(
                 child: ConstrainedBox(
@@ -161,10 +223,11 @@ class _AppIconScreenState extends State<AppIconScreen> {
                             key: ValueKey(option.id),
                             option: option,
                             selected: selected,
+                            isDefault: option.id == 'default',
                             enabled: !_switching,
                             isFirst: isFirst,
                             isLast: isLast,
-                            onTap: () => _selectIcon(option),
+                            onTap: () => _confirmAndSelectIcon(option),
                           ),
                         ),
                       );
@@ -240,6 +303,7 @@ class _AppIconCard extends StatelessWidget {
     super.key,
     required this.option,
     required this.selected,
+    required this.isDefault,
     required this.enabled,
     required this.isFirst,
     required this.isLast,
@@ -248,6 +312,7 @@ class _AppIconCard extends StatelessWidget {
 
   final AppIconOption option;
   final bool selected;
+  final bool isDefault;
   final bool enabled;
   final bool isFirst;
   final bool isLast;
@@ -311,6 +376,23 @@ class _AppIconCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (isDefault) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: cs.secondaryContainer,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      'Default',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: cs.onSecondaryContainer,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(width: 8),
                 Radio<String>(
                   value: option.id,
@@ -334,7 +416,7 @@ class _IconPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
         width: 52,
         height: 52,
@@ -344,9 +426,10 @@ class _IconPreview extends StatelessWidget {
           width: 52,
           height: 52,
           fit: BoxFit.cover,
-          cacheWidth: 144,
-          cacheHeight: 144,
-          errorBuilder: (_, _, _) => Icon(
+          filterQuality: FilterQuality.medium,
+          cacheWidth: 192,
+          cacheHeight: 192,
+          errorBuilder: (ctx, err, st) => Icon(
             Icons.apps_rounded,
             size: 28,
             color: cs.onSurfaceVariant,

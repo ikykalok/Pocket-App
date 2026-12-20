@@ -533,7 +533,7 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
         gridData: FlGridData(
           drawVerticalLine: false,
           horizontalInterval: step,
-          getDrawingHorizontalLine: (v) => FlLine(color: const Color(0x1F000000), strokeWidth: 1),
+          getDrawingHorizontalLine: (v) => FlLine(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.35), strokeWidth: 1),
         ),
         titlesData: FlTitlesData(
           leftTitles: AxisTitles(
@@ -599,7 +599,7 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
   FlGridData _grid(double step) => FlGridData(
         drawVerticalLine: false,
         horizontalInterval: step,
-        getDrawingHorizontalLine: (v) => FlLine(color: const Color(0x1F000000), strokeWidth: 1),
+        getDrawingHorizontalLine: (v) => FlLine(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.35), strokeWidth: 1),
       );
 
   double _maxY(int maxFils, double step) => ((maxFils / 1000) * 1.1 / step).ceil().clamp(1, 1 << 30) * step;

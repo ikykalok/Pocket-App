@@ -18,6 +18,13 @@ class ThemeScreen extends StatelessWidget {
     Color(0xFF0D9488),
   ];
 
+  Future<void> _selectTheme(AppTheme mode) async {
+    if (AppSettings.appStyle.value != WidgetStyle.plain) {
+      await AppSettings.setAppStyle(WidgetStyle.plain);
+    }
+    await AppSettings.setTheme(mode);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -63,7 +70,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'NOTHING',
                             darkPreview: true,
                             selected: currentMode == AppTheme.nothing,
-                            onTap: () => AppSettings.setTheme(AppTheme.nothing),
+                            onTap: () => _selectTheme(AppTheme.nothing),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -72,7 +79,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'NOTHING LIGHT',
                             darkPreview: false,
                             selected: currentMode == AppTheme.nothingLight,
-                            onTap: () => AppSettings.setTheme(AppTheme.nothingLight),
+                            onTap: () => _selectTheme(AppTheme.nothingLight),
                           ),
                         ),
                       ],
@@ -85,7 +92,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'Follow system',
                             icon: Icons.brightness_auto_rounded,
                             selected: currentMode == AppTheme.system,
-                            onTap: () => AppSettings.setTheme(AppTheme.system),
+                            onTap: () => _selectTheme(AppTheme.system),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -94,7 +101,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'Light',
                             icon: Icons.light_mode_rounded,
                             selected: currentMode == AppTheme.light,
-                            onTap: () => AppSettings.setTheme(AppTheme.light),
+                            onTap: () => _selectTheme(AppTheme.light),
                           ),
                         ),
                       ],
@@ -107,7 +114,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'Dark',
                             icon: Icons.dark_mode_rounded,
                             selected: currentMode == AppTheme.dark,
-                            onTap: () => AppSettings.setTheme(AppTheme.dark),
+                            onTap: () => _selectTheme(AppTheme.dark),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -116,7 +123,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'AMOLED',
                             icon: Icons.contrast_rounded,
                             selected: currentMode == AppTheme.amoled,
-                            onTap: () => AppSettings.setTheme(AppTheme.amoled),
+                            onTap: () => _selectTheme(AppTheme.amoled),
                           ),
                         ),
                       ],
@@ -129,7 +136,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'Monochrome',
                             icon: Icons.tonality_rounded,
                             selected: currentMode == AppTheme.monochrome,
-                            onTap: () => AppSettings.setTheme(AppTheme.monochrome),
+                            onTap: () => _selectTheme(AppTheme.monochrome),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -138,7 +145,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'Monochrome OLED',
                             icon: Icons.tonality_rounded,
                             selected: currentMode == AppTheme.monochromeOled,
-                            onTap: () => AppSettings.setTheme(AppTheme.monochromeOled),
+                            onTap: () => _selectTheme(AppTheme.monochromeOled),
                           ),
                         ),
                       ],
@@ -255,6 +262,13 @@ class _NothingModeCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  Future<void> _selectTheme(AppTheme mode) async {
+    if (AppSettings.appStyle.value != WidgetStyle.plain) {
+      await AppSettings.setAppStyle(WidgetStyle.plain);
+    }
+    await AppSettings.setTheme(mode);
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = darkPreview ? NothingThemeTokens.dark : NothingThemeTokens.light;
@@ -337,6 +351,13 @@ class _StandardModeCard extends StatelessWidget {
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
+
+  Future<void> _selectTheme(AppTheme mode) async {
+    if (AppSettings.appStyle.value != WidgetStyle.plain) {
+      await AppSettings.setAppStyle(WidgetStyle.plain);
+    }
+    await AppSettings.setTheme(mode);
+  }
 
   @override
   Widget build(BuildContext context) {
