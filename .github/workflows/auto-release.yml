@@ -1,0 +1,124 @@
+name: Auto Build & Release APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError"
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Extract App Name & Version
+        id: meta
+        run: |
+          VERSION_NAME=$(sed -n 's/^version: *\([^+]*\)+.*/\1/p' pubspec.yaml | tr -d '\r\n ')
+          if [ -z "$VERSION_NAME" ]; then
+            echo "::error::Could not extract versionName from pubspec.yaml"
+            exit 1
+          fi
+          APP_NAME="Pocket"
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "app_name=$APP_NAME" >> "$GITHUB_OUTPUT"
+          echo "Detected: $APP_NAME v$VERSION_NAME"
+
+      - name: Get Flutter dependencies & generate l10n
+        run: |
+          flutter pub get
+          flutter gen-l10n
+
+      - name: Analyze Dart code
+        run: flutter analyze
+
+      - name: Configure Permanent Release Signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing one or more required signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD)."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/pocket-release.jks
+          cat <<EOF > android/key.properties
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=pocket-release.jks
+          EOF
+          echo "Permanent release keystore and key.properties configured."
+
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      - name: Build Universal Release APK
+        id: build
+        run: |
+          flutter build apk --release
+          APK_SOURCE=$(find build/app/outputs/flutter-apk android/app/build/outputs/apk/release -maxdepth 2 -type f -name "*.apk" 2>/dev/null | head -n 1)
+          if [ -z "$APK_SOURCE" ] || [ ! -s "$APK_SOURCE" ]; then
+            echo "::error::No non-empty release APK found!"
+            exit 1
+          fi
+          mkdir -p dist
+          TARGET_APK="dist/${{ steps.meta.outputs.app_name }} v${{ steps.meta.outputs.version }}.apk"
+          cp "$APK_SOURCE" "$TARGET_APK"
+          ls -lh "$TARGET_APK"
+          echo "apk_path=$TARGET_APK" >> "$GITHUB_OUTPUT"
+
+      - name: Verify APK Signature
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$APKSIGNER" verify --print-certs "${{ steps.build.outputs.apk_path }}"
+
+      - name: Prepare Release Notes
+        run: |
+          if [ ! -s release.md ]; then
+            echo "# ${{ steps.meta.outputs.app_name }} v${{ steps.meta.outputs.version }}" > release.md
+            echo "" >> release.md
+            echo "Automated universal release build for ${{ steps.meta.outputs.app_name }} v${{ steps.meta.outputs.version }}." >> release.md
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: ${{ steps.meta.outputs.app_name }} v${{ steps.meta.outputs.version }}
+          body_path: release.md
+          files: ${{ steps.build.outputs.apk_path }}
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true

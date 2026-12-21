@@ -19,6 +19,7 @@ class ThemeScreen extends StatelessWidget {
   ];
 
   Future<void> _selectTheme(AppTheme mode) async {
+    AppHaptics.selection();
     if (AppSettings.appStyle.value != WidgetStyle.plain) {
       await AppSettings.setAppStyle(WidgetStyle.plain);
     }

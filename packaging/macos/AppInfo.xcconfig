@@ -1,4 +1,0 @@
-PRODUCT_NAME = Pocket
-PRODUCT_BUNDLE_IDENTIFIER = com.ikykalok.pocket
-PRODUCT_COPYRIGHT = Copyright © 2026 ikykalok. All rights reserved.
-MACOSX_DEPLOYMENT_TARGET = 13.0

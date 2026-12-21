@@ -72,6 +72,7 @@ class AppSettings {
   static const _dynamicColorKey = 'dynamicColor';
   static const _seedColorKey = 'seedColor';
   static const _highRefreshRateKey = 'highRefreshRate';
+  static const _hapticsKey = 'haptics';
 
   /// The chosen UI language, or null to follow the system.
   static final ValueNotifier<Locale?> locale = ValueNotifier(null);
@@ -82,6 +83,7 @@ class AppSettings {
   static final dynamicColor = ValueNotifier(true);
   static final seedColor = ValueNotifier(0xFF1E88E5);
   static final highRefreshRate = ValueNotifier(true);
+  static final haptics = ValueNotifier(true);
 
   /// First-run onboarding progress: 0 = choose data, 1 = security, 2 = done.
   /// Saved per step, so closing the app mid-way resumes where it stopped
@@ -142,38 +144,71 @@ class AppSettings {
 
   static Future<void> load() async {
     try {
-      final code = await _prefs.getString(_localeKey);
-      locale.value = parseLocaleTag(code);
-      final savedTheme = await _prefs.getString(_themeKey);
+      // Load independent preference keys concurrently to minimize cold-start latency.
+      final results = await Future.wait<Object?>([
+        _prefs.getString(_localeKey), // 0
+        _prefs.getString(_themeKey), // 1
+        _prefs.getInt(_onboardingKey), // 2
+        _prefs.getString(_autoDirKey), // 3
+        _prefs.getString(_autoLastKey), // 4
+        _prefs.getString(_autoErrorKey), // 5
+        _prefs.getBool(_syncOnKey), // 6
+        _prefs.getString(_syncNameKey), // 7
+        _prefs.getBool(_privateScreenKey), // 8
+        _prefs.getBool(_hideAmountsKey), // 9
+        _prefs.getBool(_reminderAmountsKey), // 10
+        _prefs.getBool(_widgetAmountsKey), // 11
+        _prefs.getString(_widgetStyleKey), // 12
+        _prefs.getString(_appStyleKey), // 13
+        _prefs.getString(_defaultAccountKey), // 14
+        _prefs.getStringList(_homeOrderKey), // 15
+        _prefs.getStringList(_homeHiddenKey), // 16
+        _prefs.getString(_currencyKey), // 17
+        _prefs.getInt(_whatsNewKey), // 18
+        _prefs.getString(_appIconKey), // 19
+        _prefs.getString(_selectedFontKey), // 20
+        _prefs.getString(_customFontPathKey), // 21
+        _prefs.getBool(_dynamicColorKey), // 22
+        _prefs.getInt(_seedColorKey), // 23
+        _prefs.getBool(_highRefreshRateKey), // 24
+        _prefs.getBool(_hapticsKey), // 25
+      ]);
+
+      locale.value = parseLocaleTag(results[0] as String?);
+      final savedTheme = results[1] as String?;
       theme.value = savedTheme == 'black'
           ? AppTheme.amoled
           : (AppTheme.values.asNameMap()[savedTheme] ?? AppTheme.system);
-      selectedFont.value = AppFont.values.asNameMap()[await _prefs.getString(_selectedFontKey)] ?? AppFont.system;
-      customFontPath.value = await _prefs.getString(_customFontPathKey) ?? '';
+      onboardingStep = (results[2] as int?) ?? 0;
+      autoBackup.value = (
+        dir: results[3] as String?,
+        last: results[4] as String?,
+        error: results[5] as String?,
+      );
+      sync.value = (
+        enabled: (results[6] as bool?) ?? false,
+        name: (results[7] as String?) ?? '',
+      );
+      privateScreen.value = (results[8] as bool?) ?? true;
+      hideAmounts.value = (results[9] as bool?) ?? true;
+      reminderAmounts.value = (results[10] as bool?) ?? false;
+      widgetAmounts.value = (results[11] as bool?) ?? false;
+      widgetStyle.value = WidgetStyle.values.asNameMap()[results[12] as String?] ?? WidgetStyle.leather;
+      appStyle.value = WidgetStyle.values.asNameMap()[results[13] as String?] ?? WidgetStyle.plain;
+      defaultAccount.value = results[14] as String?;
+      homeLayout.value = homeLayoutFrom(results[15] as List<String>?, results[16] as List<String>?);
+      currency.value = appCurrency = Currency.byCode(results[17] as String?) ?? currencies.first;
+      whatsNewSeen = results[18] as int?;
+      appIcon.value = appIconById(results[19] as String?).id;
+      selectedFont.value = AppFont.values.asNameMap()[results[20] as String?] ?? AppFont.system;
+      customFontPath.value = (results[21] as String?) ?? '';
       if (selectedFont.value == AppFont.custom && customFontPath.value.isNotEmpty) {
         await loadCustomFont(customFontPath.value);
       }
-      dynamicColor.value = await _prefs.getBool(_dynamicColorKey) ?? true;
-      seedColor.value = await _prefs.getInt(_seedColorKey) ?? 0xFF1E88E5;
-      highRefreshRate.value = await _prefs.getBool(_highRefreshRateKey) ?? true;
-      onboardingStep = await _prefs.getInt(_onboardingKey) ?? 0;
-      autoBackup.value = (
-        dir: await _prefs.getString(_autoDirKey),
-        last: await _prefs.getString(_autoLastKey),
-        error: await _prefs.getString(_autoErrorKey),
-      );
-      sync.value = (enabled: await _prefs.getBool(_syncOnKey) ?? false, name: await _prefs.getString(_syncNameKey) ?? '');
-      privateScreen.value = await _prefs.getBool(_privateScreenKey) ?? true;
-      hideAmounts.value = await _prefs.getBool(_hideAmountsKey) ?? true;
-      reminderAmounts.value = await _prefs.getBool(_reminderAmountsKey) ?? false;
-      widgetAmounts.value = await _prefs.getBool(_widgetAmountsKey) ?? false;
-      widgetStyle.value = WidgetStyle.values.asNameMap()[await _prefs.getString(_widgetStyleKey)] ?? WidgetStyle.leather;
-      appStyle.value = WidgetStyle.values.asNameMap()[await _prefs.getString(_appStyleKey)] ?? WidgetStyle.plain;
-      defaultAccount.value = await _prefs.getString(_defaultAccountKey);
-      homeLayout.value = homeLayoutFrom(await _prefs.getStringList(_homeOrderKey), await _prefs.getStringList(_homeHiddenKey));
-      currency.value = appCurrency = Currency.byCode(await _prefs.getString(_currencyKey)) ?? currencies.first;
-      whatsNewSeen = await _prefs.getInt(_whatsNewKey);
-      appIcon.value = appIconById(await _prefs.getString(_appIconKey)).id;
+      dynamicColor.value = (results[22] as bool?) ?? true;
+      seedColor.value = (results[23] as int?) ?? 0xFF1E88E5;
+      highRefreshRate.value = (results[24] as bool?) ?? true;
+      haptics.value = (results[25] as bool?) ?? true;
       if (!privateScreen.value) await _applyPrivateScreen();
       if (defaultTargetPlatform == TargetPlatform.android) {
         unawaited(_syncActiveAppIcon());
@@ -333,6 +368,11 @@ class AppSettings {
     await _applyHighRefreshRate();
   }
 
+  static Future<void> setHaptics(bool enabled) async {
+    haptics.value = enabled;
+    await _prefs.setBool(_hapticsKey, enabled);
+  }
+
   static Future<void> _applyHighRefreshRate() async {
     if (defaultTargetPlatform == TargetPlatform.android) {
       try {
@@ -404,6 +444,23 @@ class AppSettings {
     }
     DateFormat.useNativeDigitsByDefaultFor(intlLocale, false);
     Intl.defaultLocale = intlLocale;
+  }
+}
+
+/// Lightweight, settings-aware tactile feedback helper.
+class AppHaptics {
+  AppHaptics._();
+
+  static void selection() {
+    if (AppSettings.haptics.value) {
+      HapticFeedback.selectionClick().ignore();
+    }
+  }
+
+  static void light() {
+    if (AppSettings.haptics.value) {
+      HapticFeedback.lightImpact().ignore();
+    }
   }
 }
 

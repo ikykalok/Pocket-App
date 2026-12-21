@@ -1,3 +1,5 @@
+import 'dart:async' show Timer;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -39,6 +41,7 @@ class TransactionsScreen extends StatefulWidget {
 class _TransactionsScreenState extends State<TransactionsScreen> with DataAware {
   final _repo = FinanceRepo();
   final _searchCtrl = TextEditingController();
+  Timer? _searchDebounce;
   String? _typeFilter; // null=all, 'income', 'expense'
   // Exact filters beside the type, each combinable with search: one
   // category, merchant and account. Kept whole, so the chip can name it.
@@ -75,9 +78,18 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _searchCtrl.dispose();
     QuickAddRequests.pending.removeListener(_onQuickAdd);
     LockGate.unlocked.removeListener(_onQuickAdd);
     super.dispose();
+  }
+
+  void _onSearchChanged() {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+      if (mounted) _load();
+    });
   }
 
   /// The home-screen widget or an app-icon shortcut: open the form over
@@ -389,6 +401,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
 
   Future<void> _editTransaction(Transaction t) => editTransaction(context, t);
 
+  Future<void> _duplicateTransaction(Transaction t) => duplicateTransaction(context, t);
+
   Future<bool> _confirmDelete(Transaction t) => confirmDeleteTransaction(context, t);
 
   /// [confirmed]: a swipe already asked (in confirmDismiss).
@@ -445,7 +459,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
               child: TextField(
                 controller: _searchCtrl,
                 decoration: InputDecoration(hintText: l.searchTransactions, border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)), isDense: true, prefixIcon: const Icon(Icons.search)),
-                onChanged: (_) => _load(),
+                onChanged: (_) => _onSearchChanged(),
               ),
             ),
             const SizedBox(width: 12),
@@ -479,7 +493,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
           child: TextField(
             controller: _searchCtrl,
             decoration: InputDecoration(hintText: l.search, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), isDense: true, prefixIcon: const Icon(Icons.search)),
-            onChanged: (_) => _load(),
+            onChanged: (_) => _onSearchChanged(),
           ),
         ),
         Padding(
@@ -598,6 +612,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
                         Text(formatMoney(t.amountFils, showSign: income),
                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: income ? theme.income : null)),
                         Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                          IconButton(icon: const Icon(Icons.copy_rounded, size: 17), tooltip: 'Duplicate', onPressed: () => _duplicateTransaction(t), visualDensity: VisualDensity.compact),
                           IconButton(icon: const Icon(Icons.edit_outlined, size: 18), tooltip: l.edit, onPressed: () => _editTransaction(t), visualDensity: VisualDensity.compact),
                           IconButton(icon: const Icon(Icons.delete_outline, size: 18), tooltip: l.delete, onPressed: () => _delete(t), visualDensity: VisualDensity.compact),
                         ]),
@@ -663,6 +678,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> with DataAware 
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(leading: const Icon(Icons.edit_outlined), title: Text(ctx.l10n.edit), onTap: () { Navigator.pop(ctx); _editTransaction(t); }),
+          ListTile(leading: const Icon(Icons.copy_rounded), title: const Text('Duplicate'), onTap: () { Navigator.pop(ctx); _duplicateTransaction(t); }),
           ListTile(leading: Icon(Icons.delete_outline, color: Theme.of(ctx).colorScheme.error), title: Text(ctx.l10n.delete, style: TextStyle(color: Theme.of(ctx).colorScheme.error)), onTap: () { Navigator.pop(ctx); _delete(t); }),
         ]),
       ),
@@ -718,6 +734,31 @@ Future<bool> confirmDeleteTransaction(BuildContext context, Transaction t) async
     ),
   );
   return ok == true;
+}
+
+/// Opens the new-entry form pre-filled from [t] for today's date.
+Future<void> duplicateTransaction(BuildContext context, Transaction t) async {
+  final draft = await showModalBottomSheet<_TxDraft>(
+    context: context,
+    isScrollControlled: true,
+    builder: (c) => _TxFormSheet(duplicate: t),
+  );
+  if (draft == null || !context.mounted) return;
+  final l = context.l10n;
+  try {
+    await FinanceRepo().insertTransaction(
+      amountFils: draft.amountFils,
+      type: draft.type,
+      date: draft.date,
+      description: draft.description,
+      merchant: draft.merchant,
+      categoryId: draft.categoryId,
+      accountId: draft.accountId,
+    );
+    AppHaptics.light();
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.addFailed('$e'))));
+  }
 }
 
 /// Opens the new-entry form and saves what it returns; open tabs reload by
@@ -839,23 +880,25 @@ class _TxDraft {
 
 class _TxFormSheet extends StatefulWidget {
   final Transaction? existing;
+  final Transaction? duplicate; // pre-fill for a quick duplicate today
   final VoiceDraft? voice; // pre-fill from a spoken sentence
   final String? heard;
   final String? type; // a new one's starting type
   final int? accountId; // a new one's account; null is the default
-  const _TxFormSheet({this.existing, this.voice, this.heard, this.type, this.accountId});
+  const _TxFormSheet({this.existing, this.duplicate, this.voice, this.heard, this.type, this.accountId});
   @override
   State<_TxFormSheet> createState() => _TxFormSheetState();
 }
 
 class _TxFormSheetState extends State<_TxFormSheet> {
-  late final int? _initialFils = widget.existing?.amountFils ?? widget.voice?.amountFils;
+  late final Transaction? _prefill = widget.existing ?? widget.duplicate;
+  late final int? _initialFils = _prefill?.amountFils ?? widget.voice?.amountFils;
   late final _amtCtrl = TextEditingController(text: _initialFils != null ? amountToInput(_initialFils) : '');
-  late final _descCtrl = TextEditingController(text: widget.existing?.description ?? widget.voice?.description ?? '');
-  late final _merchCtrl = TextEditingController(text: widget.existing?.merchant ?? widget.voice?.merchant ?? '');
-  late String _type = widget.existing?.type ?? widget.voice?.type ?? widget.type ?? 'expense';
-  late int? _catId = widget.existing?.categoryId ?? widget.voice?.categoryId;
-  late int? _accountId = widget.existing?.accountId ?? widget.accountId;
+  late final _descCtrl = TextEditingController(text: _prefill?.description ?? widget.voice?.description ?? '');
+  late final _merchCtrl = TextEditingController(text: _prefill?.merchant ?? widget.voice?.merchant ?? '');
+  late String _type = _prefill?.type ?? widget.voice?.type ?? widget.type ?? 'expense';
+  late int? _catId = _prefill?.categoryId ?? widget.voice?.categoryId;
+  late int? _accountId = _prefill?.accountId ?? widget.accountId;
   late DateTime _date = widget.existing?.date ?? widget.voice?.date ?? todayDate();
   List<dynamic> _cats = [];
   // What the picked description suggestion filled in, so its ✕ can take
@@ -917,7 +960,16 @@ class _TxFormSheetState extends State<_TxFormSheet> {
             }),
           ),
           const SizedBox(height: 16),
-          AmountField(controller: _amtCtrl, label: l.amount),
+          AmountField(controller: _amtCtrl, label: l.amount, allowMath: true),
+          const SizedBox(height: 8),
+          _QuickAmountChips(
+            onAdd: (units) {
+              AppHaptics.selection();
+              final current = parseAmountExpression(_amtCtrl.text) ?? 0;
+              final next = current + units * filsPerDinar;
+              _amtCtrl.text = amountToInput(next);
+            },
+          ),
           const SizedBox(height: 12),
           DateField(
             label: l.date,
@@ -976,7 +1028,8 @@ class _TxFormSheetState extends State<_TxFormSheet> {
                 setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
                 return;
               }
-              final fils = parseAmount(_amtCtrl.text)!;
+              final fils = parseAmountExpression(_amtCtrl.text)!;
+              AppHaptics.light();
               final desc = _descCtrl.text.trim();
               final merch = _merchCtrl.text.trim();
               // Saved as typed (maybe empty): the fallback title is filled in when
@@ -1076,4 +1129,29 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_DayHeader old) => old.day != day || old.total != total || old.height != height || old.padding != padding;
+}
+
+class _QuickAmountChips extends StatelessWidget {
+  const _QuickAmountChips({required this.onAdd});
+
+  final ValueChanged<int> onAdd;
+
+  static const _presets = [10, 50, 100, 500];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        for (final value in _presets)
+          ActionChip(
+            visualDensity: VisualDensity.compact,
+            label: Text('+$value', style: theme.textTheme.labelMedium),
+            onPressed: () => onAdd(value),
+          ),
+      ],
+    );
+  }
 }

@@ -170,6 +170,65 @@ int? parseAmount(String input, {int? decimals}) {
   return whole * filsPerDinar + frac;
 }
 
+/// Evaluates either a plain amount or a simple arithmetic expression
+/// (e.g. `250+120`, `1000/4`, `50*3-20`) into fils, rounded to [decimals].
+/// Returns null if the expression is incomplete, invalid, or non-positive.
+int? parseAmountExpression(String input, {int? decimals}) {
+  final plain = parseAmount(input, decimals: decimals);
+  if (plain != null) return plain;
+
+  final normalized = latinDigits(input).replaceAll('×', '*').replaceAll('÷', '/').replaceAll(',', '');
+  if (!RegExp(r'^[0-9.]+(?:[+\-*/][0-9.]+)+$').hasMatch(normalized)) return null;
+
+  final tokens = RegExp(r'\d+(?:\.\d+)?|\.\d+|[+\-*/]')
+      .allMatches(normalized)
+      .map((m) => m.group(0)!)
+      .toList();
+  if (tokens.length < 3 || tokens.length.isEven) return null;
+
+  final values = <double>[];
+  final ops = <String>[];
+  for (var i = 0; i < tokens.length; i++) {
+    if (i.isEven) {
+      final v = double.tryParse(tokens[i]);
+      if (v == null || !v.isFinite) return null;
+      values.add(v);
+    } else {
+      ops.add(tokens[i]);
+    }
+  }
+
+  // First pass: * and /
+  final addVals = <double>[values[0]];
+  final addOps = <String>[];
+  for (var i = 0; i < ops.length; i++) {
+    final op = ops[i];
+    final rhs = values[i + 1];
+    if (op == '*') {
+      addVals[addVals.length - 1] *= rhs;
+    } else if (op == '/') {
+      if (rhs == 0) return null;
+      addVals[addVals.length - 1] /= rhs;
+    } else {
+      addOps.add(op);
+      addVals.add(rhs);
+    }
+  }
+
+  // Second pass: + and -
+  var result = addVals[0];
+  for (var i = 0; i < addOps.length; i++) {
+    result = addOps[i] == '+' ? result + addVals[i + 1] : result - addVals[i + 1];
+  }
+  if (!result.isFinite || result <= 0) return null;
+
+  final maxDec = decimals ?? appCurrency.decimals;
+  final factor = switch (maxDec) { 0 => 1, 1 => 10, 2 => 100, _ => 1000 };
+  final roundedUnits = (result * factor).round();
+  if (roundedUnits <= 0) return null;
+  return roundedUnits * (filsPerDinar ~/ factor);
+}
+
 /// Pre-fills an amount field: 12500 → "12.5", 12000 → "12".
 String amountToInput(int fils) {
   final whole = fils ~/ filsPerDinar;

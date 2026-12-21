@@ -1,11 +1,17 @@
 # Pocket v1.0.4
 
-## 🚀 New Features
-- **Cross-Platform Kotlin + Rust + Dart Architecture:** Unified **Pocket** across **Android, Windows (x64 & ARM64), macOS (Universal), and Linux (x86_64 & ARM64)** with 100% identical UI and themes.
-- **Rust Native Core (`pocket_core` via `dart:ffi`) & Linux CLI (`pocket-cli`):** Native SHA-256 hashing, CSV transaction statistics, and sync-frame validation with zero UI-thread jank, plus a standalone `pocket-cli` binary for Linux.
-- **Full Desktop Packaging & One-Line Linux Installer:** Added Windows Inno Setup installers, macOS Universal `.dmg`, Linux `.deb`, `.rpm`, `.AppImage` (+ `.zsync`), desktop & CLI tarballs, `SHA256SUMS.txt`, and `install.sh`.
+## ✨ What's New
+- **Quick-Add Amount Chips & Inline Calculator:** Type arithmetic expressions (`250+120`, `1000/4`) directly in the Amount field with live evaluation preview, or tap `+10`, `+50`, `+100`, `+500` quick chips when logging transactions.
+- **One-Tap Duplicate Transaction:** Quickly duplicate any existing transaction for today's date from the Activity action sheet or desktop row actions.
+- **Monthly Smart Insights Card:** Added a theme-aware Monthly Insights summary on Home showing daily average spend, top spending category share, and month-over-month spending comparison.
+- **Haptic Feedback Toggle:** Added a **Haptic feedback** switch under **Settings → Appearance** for subtle tactile polish on tabs, toggles, themes, and saving entries.
 
-## ⚡ Performance & Improvements
-- Synchronized version `1.0.4` across Flutter (`1.0.4+6`), Rust workspace, Windows `Runner.rc`, macOS `AppInfo.xcconfig`, and Linux CMake.
-- Added platform-safe guards for Android-only intents/channels on Desktop (e.g., UPI ID clipboard copy fallback on Desktop).
-- Consolidated CI into a single multi-platform GitHub Actions release pipeline (`release.yml`).
+## ⚡ Performance & Cleanup
+- Parallelized startup preferences loading in `AppSettings.load()` for faster cold start.
+- Added 180ms search debouncing and fixed controller cleanup in Activity, plus `RepaintBoundary` isolation around dashboard charts for smooth 60–120Hz scrolling.
+- Removed unused temporary/stray files and consolidated CI into a single Android APK release pipeline.
+
+## 📱 Build & Compatibility
+- **Single Universal Release APK:** Compatible with all Android phones and tablets (`arm64-v8a`, `armeabi-v7a`, `x86_64`) with permanent release signing (`versionCode 7`) for seamless in-place updates.
+
+<!-- Future updates: always update release.md with the new version header and concise structured changelog whenever the app is updated. -->

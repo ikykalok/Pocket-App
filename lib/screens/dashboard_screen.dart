@@ -308,19 +308,112 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
   // This month's income, spending and net, and spending so far this year.
   Widget _totals(ThemeData theme, bool desktop) {
     final l = context.l10n;
-    return GridView.count(
-      crossAxisCount: desktop ? 4 : 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: desktop ? 2.4 : 1.8,
+    final insights = _insightsCard(theme);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _statCard(theme, l.statIncomeMonth, formatMoney(_month?.income ?? 0), Icons.arrow_upward, theme.income),
-        _statCard(theme, l.statSpentMonth, formatMoney(_month?.expense ?? 0), Icons.arrow_downward, theme.expense),
-        _statCard(theme, l.statNetMonth, formatMoney((_month?.income ?? 0) - (_month?.expense ?? 0)), Icons.balance, Colors.blue),
-        _statCard(theme, l.statYearTotal, formatMoney(_year?.expense ?? 0), Icons.calendar_month, theme.colorScheme.primary),
+        GridView.count(
+          crossAxisCount: desktop ? 4 : 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: desktop ? 2.4 : 1.8,
+          children: [
+            _statCard(theme, l.statIncomeMonth, formatMoney(_month?.income ?? 0), Icons.arrow_upward, theme.income),
+            _statCard(theme, l.statSpentMonth, formatMoney(_month?.expense ?? 0), Icons.arrow_downward, theme.expense),
+            _statCard(theme, l.statNetMonth, formatMoney((_month?.income ?? 0) - (_month?.expense ?? 0)), Icons.balance, theme.colorScheme.secondary),
+            _statCard(theme, l.statYearTotal, formatMoney(_year?.expense ?? 0), Icons.calendar_month, theme.colorScheme.primary),
+          ],
+        ),
+        if (insights != null) ...[
+          const SizedBox(height: 12),
+          insights,
+        ],
       ],
+    );
+  }
+
+  Widget? _insightsCard(ThemeData theme) {
+    final spent = _month?.expense ?? 0;
+    if (spent <= 0) return null;
+    final cs = theme.colorScheme;
+    final now = DateTime.now();
+    final avgDailyFils = spent ~/ math.max(1, now.day);
+
+    final topCat = _byCategory.isNotEmpty
+        ? _byCategory.reduce((a, b) => a.fils >= b.fils ? a : b)
+        : null;
+    final topShare = (topCat != null && spent > 0) ? ((topCat.fils * 100) / spent).round() : 0;
+
+    // Compare against previous month if available in _monthly
+    final prevMonth = DateTime(now.year, now.month - 1);
+    final prevEntry = _monthly.where((m) => m.month.year == prevMonth.year && m.month.month == prevMonth.month).firstOrNull;
+    String? deltaText;
+    bool? deltaBetter;
+    if (prevEntry != null && prevEntry.expense > 0) {
+      final pct = (((spent - prevEntry.expense) * 100) / prevEntry.expense).round();
+      if (pct < 0) {
+        deltaText = '${pct.abs()}% less than last month';
+        deltaBetter = true;
+      } else if (pct > 0) {
+        deltaText = '$pct% higher than last month';
+        deltaBetter = false;
+      }
+    }
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.auto_awesome_outlined, size: 16, color: cs.primary),
+                const SizedBox(width: 6),
+                Text(
+                  'Monthly Insights',
+                  style: theme.textTheme.labelLarge?.copyWith(color: cs.primary, fontWeight: FontWeight.w600),
+                ),
+                const Spacer(),
+                if (deltaText != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: (deltaBetter! ? theme.income : theme.expense).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      deltaText,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: deltaBetter ? theme.income : theme.expense,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 16,
+              runSpacing: 6,
+              children: [
+                Text(
+                  'Daily avg: ${formatMoney(avgDailyFils)}',
+                  style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+                if (topCat?.label != null && topShare > 0)
+                  Text(
+                    'Top: ${topCat!.label} ($topShare%)',
+                    style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -488,19 +581,21 @@ class _DashboardScreenState extends State<DashboardScreen> with DataAware {
       );
 
   Widget _chartCard(ThemeData theme, String title, Widget chart, {Widget? action, double height = 200}) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
-              ?action,
-            ]),
-            const SizedBox(height: 12),
-            SizedBox(height: height, child: chart),
-          ],
+    return RepaintBoundary(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
+                ?action,
+              ]),
+              const SizedBox(height: 12),
+              SizedBox(height: height, child: chart),
+            ],
+          ),
         ),
       ),
     );

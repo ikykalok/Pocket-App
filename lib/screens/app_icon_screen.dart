@@ -84,6 +84,7 @@ class _AppIconScreenState extends State<AppIconScreen> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _switching = true);
+    AppHaptics.light();
     try {
       final ok = await AppSettings.setAppIcon(option.id);
       if (!mounted) return;

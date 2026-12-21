@@ -28,6 +28,7 @@ class AppearanceScreen extends StatelessWidget {
               listenable: Listenable.merge([
                 AppSettings.selectedFont,
                 AppSettings.highRefreshRate,
+                AppSettings.haptics,
                 AppSettings.appIcon,
                 AppSettings.theme,
               ]),
@@ -65,10 +66,33 @@ class AppearanceScreen extends StatelessWidget {
                       subtitle: 'Force the display to run at the highest supported refresh rate (e.g. 120Hz)',
                       trailingWidget: Switch(
                         value: AppSettings.highRefreshRate.value,
-                        onChanged: (v) => AppSettings.setHighRefreshRate(v),
+                        onChanged: (v) {
+                          AppHaptics.selection();
+                          AppSettings.setHighRefreshRate(v);
+                        },
                       ),
-                      onTap: () => AppSettings.setHighRefreshRate(!AppSettings.highRefreshRate.value),
+                      onTap: () {
+                        AppHaptics.selection();
+                        AppSettings.setHighRefreshRate(!AppSettings.highRefreshRate.value);
+                      },
                     ),
+                  _AppearanceRow(
+                    icon: Icons.vibration_rounded,
+                    title: 'Haptic feedback',
+                    subtitle: 'Subtle tactile feedback on navigation, toggles, and saving entries',
+                    trailingWidget: Switch(
+                      value: AppSettings.haptics.value,
+                      onChanged: (v) {
+                        AppSettings.setHaptics(v);
+                        if (v) AppHaptics.selection();
+                      },
+                    ),
+                    onTap: () {
+                      final next = !AppSettings.haptics.value;
+                      AppSettings.setHaptics(next);
+                      if (next) AppHaptics.selection();
+                    },
+                  ),
                 ];
 
                 return ListView(

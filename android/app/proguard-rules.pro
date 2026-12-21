@@ -4,5 +4,6 @@
 -keep class net.sqlcipher.** { *; }
 -keep class net.zetetic.database.** { *; }
 -keep class com.ikykalok.pocket.AppIconManager { *; }
+-keep class com.ikykalok.pocket.CustomIconShortcut { *; }
 -keep class com.ikykalok.pocket.BalanceWidgets { *; }
 -keep class com.ikykalok.pocket.MainActivity* { *; }

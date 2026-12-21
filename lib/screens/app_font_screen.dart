@@ -66,6 +66,7 @@ class _AppFontScreenState extends State<AppFontScreen> {
   }
 
   Future<void> _selectFont(AppFont font) async {
+    AppHaptics.selection();
     if (font == AppFont.custom) {
       final path = AppSettings.customFontPath.value;
       if (path.isEmpty || !File(path).existsSync()) {

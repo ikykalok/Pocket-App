@@ -209,7 +209,10 @@ class _ShellState extends State<Shell> {
         children: [
           NavigationRail(
             selectedIndex: shown.indexOf(_index),
-            onDestinationSelected: (i) => setState(() => _index = shown[i]),
+            onDestinationSelected: (i) {
+              AppHaptics.selection();
+              setState(() => _index = shown[i]);
+            },
             labelType: NavigationRailLabelType.all,
             leading: Padding(
               padding: const EdgeInsets.only(top: 12, bottom: 8),
@@ -265,7 +268,10 @@ class _ShellState extends State<Shell> {
       body: IndexedStack(index: index, children: _pages),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: index,
-        onTap: (i) => setState(() => _index = i),
+        onTap: (i) {
+          AppHaptics.selection();
+          setState(() => _index = i);
+        },
         type: BottomNavigationBarType.fixed,
         selectedItemColor: Theme.of(context).colorScheme.primary,
         unselectedItemColor: Theme.of(context).colorScheme.outline,
