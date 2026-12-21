@@ -158,18 +158,13 @@ jobs:
         with:
           targets: ${{ matrix.rust_target }}
 
-      - name: Build Rust pocket_core.dll
-        shell: pwsh
-        run: |
-          cargo build --manifest-path rust/Cargo.toml -p pocket_core --release --target ${{ matrix.rust_target }}
-
       - name: Build Flutter Windows Release
         shell: pwsh
         run: |
           flutter pub get
           flutter build windows --release
 
-      - name: Bundle pocket_core.dll & Create Inno Setup Installer
+      - name: Build Rust pocket_core.dll & Create Inno Setup Installer
         shell: pwsh
         run: |
           $ver = "${{ needs.meta.outputs.version }}"
@@ -177,7 +172,10 @@ jobs:
           $exe = Get-ChildItem -Path "build\windows" -Filter "pocket.exe" -Recurse | Where-Object { $_.FullName -match "\\Release\\" } | Select-Object -First 1
           if (-not $exe) { throw "Could not locate built pocket.exe" }
           $releaseDir = $exe.Directory.FullName
-          Copy-Item "rust\target\${{ matrix.rust_target }}\release\pocket_core.dll" -Destination "$releaseDir\pocket_core.dll" -Force
+          $rustTarget = if ($releaseDir -match "\\arm64\\") { "aarch64-pc-windows-msvc" } else { "x86_64-pc-windows-msvc" }
+          rustup target add $rustTarget
+          cargo build --manifest-path rust/Cargo.toml -p pocket_core --release --target $rustTarget
+          Copy-Item "rust\target\$rustTarget\release\pocket_core.dll" -Destination "$releaseDir\pocket_core.dll" -Force
 
           $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
           if (-not $iscc) {
