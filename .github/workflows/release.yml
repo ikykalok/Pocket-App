@@ -1,0 +1,544 @@
+name: Auto Build & Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+concurrency:
+  group: pocket-release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError"
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.extract.outputs.version }}
+      app_name: ${{ steps.extract.outputs.app_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Extract App Name & Version
+        id: extract
+        run: |
+          VERSION_NAME=$(sed -n 's/^version: *\([^+]*\)+.*/\1/p' pubspec.yaml | tr -d '\r\n ')
+          if [ -z "$VERSION_NAME" ]; then
+            echo "::error::Could not extract version from pubspec.yaml"
+            exit 1
+          fi
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "app_name=Pocket" >> "$GITHUB_OUTPUT"
+          echo "Detected Pocket v$VERSION_NAME"
+
+  build-android:
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Set up Rust for Android
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Install cargo-ndk & build Rust pocket_core
+        run: |
+          cargo install cargo-ndk --locked
+          NDK_DIR=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$NDK_DIR" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973"
+            NDK_DIR="$ANDROID_HOME/ndk/27.0.12077973"
+          fi
+          export ANDROID_NDK_HOME="$NDK_DIR"
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o android/app/src/main/jniLibs build --manifest-path rust/Cargo.toml -p pocket_core --release
+
+      - name: Get Flutter dependencies & analyze
+        run: |
+          flutter pub get
+          flutter analyze
+
+      - name: Configure Permanent Release Signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing required signing secrets."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/pocket-release.jks
+          cat <<EOF > android/key.properties
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=pocket-release.jks
+          EOF
+
+      - name: Build & Verify Release APK
+        run: |
+          chmod +x android/gradlew
+          flutter build apk --release
+          APK_SOURCE=$(find build/app/outputs/flutter-apk android/app/build/outputs/apk/release -maxdepth 2 -type f -name "*.apk" 2>/dev/null | head -n 1)
+          if [ -z "$APK_SOURCE" ] || [ ! -s "$APK_SOURCE" ]; then
+            echo "::error::No release APK found!"
+            exit 1
+          fi
+          mkdir -p dist
+          TARGET="dist/Pocket-${{ needs.meta.outputs.version }}-android.apk"
+          cp "$APK_SOURCE" "$TARGET"
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$APKSIGNER" verify --print-certs "$TARGET"
+          ls -lh "$TARGET"
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: asset-android
+          path: dist/Pocket-${{ needs.meta.outputs.version }}-android.apk
+          if-no-files-found: error
+
+  build-windows:
+    needs: meta
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            os: windows-latest
+            rust_target: x86_64-pc-windows-msvc
+          - arch: arm64
+            os: windows-11-arm
+            rust_target: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Build Rust pocket_core.dll
+        shell: pwsh
+        run: |
+          cargo build --manifest-path rust/Cargo.toml -p pocket_core --release --target ${{ matrix.rust_target }}
+
+      - name: Build Flutter Windows Release
+        shell: pwsh
+        run: |
+          flutter pub get
+          flutter build windows --release
+
+      - name: Bundle pocket_core.dll & Create Inno Setup Installer
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.meta.outputs.version }}"
+          $arch = "${{ matrix.arch }}"
+          $exe = Get-ChildItem -Path "build\windows" -Filter "pocket.exe" -Recurse | Where-Object { $_.FullName -match "\\Release\\" } | Select-Object -First 1
+          if (-not $exe) { throw "Could not locate built pocket.exe" }
+          $releaseDir = $exe.Directory.FullName
+          Copy-Item "rust\target\${{ matrix.rust_target }}\release\pocket_core.dll" -Destination "$releaseDir\pocket_core.dll" -Force
+
+          $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+          if (-not $iscc) {
+            $candidates = @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+            )
+            $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          }
+          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
+          $outBase = "Pocket-$ver-$arch-setup"
+          & $iscc "/DAppVersion=$ver" "/DArch=$arch" "/DSourceDir=$releaseDir" "/DOutputDir=$((Resolve-Path dist).Path)" "/DOutputBaseFilename=$outBase" "packaging\windows\pocket.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem "dist\$outBase.exe"
+
+      - name: Upload Windows Installer
+        uses: actions/upload-artifact@v6
+        with:
+          name: asset-windows-${{ matrix.arch }}
+          path: dist/Pocket-${{ needs.meta.outputs.version }}-${{ matrix.arch }}-setup.exe
+          if-no-files-found: error
+
+  build-macos:
+    needs: meta
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Set up Rust (Universal macOS)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Build Universal libpocket_core.dylib
+        run: |
+          cargo build --manifest-path rust/Cargo.toml -p pocket_core --release --target aarch64-apple-darwin
+          cargo build --manifest-path rust/Cargo.toml -p pocket_core --release --target x86_64-apple-darwin
+          mkdir -p dist/macos
+          lipo -create \
+            rust/target/aarch64-apple-darwin/release/libpocket_core.dylib \
+            rust/target/x86_64-apple-darwin/release/libpocket_core.dylib \
+            -output dist/macos/libpocket_core.dylib
+          install_name_tool -id "@rpath/libpocket_core.dylib" dist/macos/libpocket_core.dylib
+
+      - name: Generate & Configure macOS Runner
+        run: |
+          if [ ! -d macos/Runner.xcodeproj ]; then
+            flutter create --platforms=macos .
+          fi
+          cp packaging/macos/AppInfo.xcconfig macos/Runner/Configs/AppInfo.xcconfig
+          rm -rf macos/Runner/Assets.xcassets/AppIcon.appiconset
+          cp -R packaging/macos/AppIcon.appiconset macos/Runner/Assets.xcassets/AppIcon.appiconset
+          /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion 13.0" macos/Runner/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName Pocket" macos/Runner/Info.plist || true
+
+      - name: Build macOS Release & Package DMG
+        run: |
+          VER="${{ needs.meta.outputs.version }}"
+          flutter pub get
+          flutter build macos --release
+          APP_PATH=$(find build/macos/Build/Products/Release -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::Built .app bundle not found"
+            exit 1
+          fi
+          mkdir -p "$APP_PATH/Contents/Frameworks"
+          cp dist/macos/libpocket_core.dylib "$APP_PATH/Contents/Frameworks/libpocket_core.dylib"
+          codesign --force --deep --sign - "$APP_PATH"
+          mkdir -p dmg_stage
+          cp -R "$APP_PATH" "dmg_stage/Pocket.app"
+          ln -s /Applications dmg_stage/Applications
+          hdiutil create -volname "Pocket $VER" -srcfolder dmg_stage -ov -format UDZO "dist/Pocket-${VER}-macos-universal.dmg"
+          ls -lh "dist/Pocket-${VER}-macos-universal.dmg"
+
+      - name: Upload macOS DMG
+        uses: actions/upload-artifact@v6
+        with:
+          name: asset-macos
+          path: dist/Pocket-${{ needs.meta.outputs.version }}-macos-universal.dmg
+          if-no-files-found: error
+
+  build-linux:
+    needs: meta
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            os: ubuntu-24.04
+            deb_arch: amd64
+            rpm_arch: x86_64
+            rust_target: x86_64-unknown-linux-gnu
+          - arch: aarch64
+            os: ubuntu-24.04-arm
+            deb_arch: arm64
+            rpm_arch: aarch64
+            rust_target: aarch64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build & packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev dpkg-dev rpm fakeroot zsync xz-utils file
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Build Rust pocket_core & pocket_cli
+        run: |
+          cargo build --manifest-path rust/Cargo.toml --release --target ${{ matrix.rust_target }}
+
+      - name: Build Flutter Linux Release
+        run: |
+          flutter pub get
+          flutter build linux --release
+
+      - name: Package .deb, .rpm, .AppImage, .tar.gz & CLI .tar.xz
+        run: |
+          VER="${{ needs.meta.outputs.version }}"
+          ARCH="${{ matrix.arch }}"
+          DEB_ARCH="${{ matrix.deb_arch }}"
+          RPM_ARCH="${{ matrix.rpm_arch }}"
+          RUST_OUT="rust/target/${{ matrix.rust_target }}/release"
+          BUNDLE_DIR=$(find build/linux -type d -name bundle | head -n 1)
+          if [ -z "$BUNDLE_DIR" ]; then
+            echo "::error::Linux bundle directory not found"
+            exit 1
+          fi
+          mkdir -p "$BUNDLE_DIR/lib" dist
+          cp "$RUST_OUT/libpocket_core.so" "$BUNDLE_DIR/lib/"
+
+          # 1. Desktop Tarball
+          STAGE_TAR="stage_tar"
+          mkdir -p "$STAGE_TAR/Pocket"
+          cp -a "$BUNDLE_DIR"/* "$STAGE_TAR/Pocket/"
+          tar -C "$STAGE_TAR" -czf "dist/Pocket-${VER}-linux-${ARCH}.tar.gz" Pocket
+
+          # 2. CLI Tarball
+          mkdir -p stage_cli
+          cp "$RUST_OUT/pocket-cli" stage_cli/pocket-cli
+          chmod +x stage_cli/pocket-cli
+          tar -C stage_cli -cJf "dist/Pocket-${VER}-linux-${ARCH}-cli.tar.xz" pocket-cli
+
+          # 3. Debian .deb
+          DEB_ROOT="stage_deb"
+          mkdir -p "$DEB_ROOT/DEBIAN" "$DEB_ROOT/opt/pocket" "$DEB_ROOT/usr/bin" \
+            "$DEB_ROOT/usr/share/applications" "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps"
+          cp -a "$BUNDLE_DIR"/* "$DEB_ROOT/opt/pocket/"
+          ln -s /opt/pocket/pocket "$DEB_ROOT/usr/bin/pocket"
+          cp packaging/linux/pocket.desktop "$DEB_ROOT/usr/share/applications/pocket.desktop"
+          cp packaging/linux/pocket.png "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps/pocket.png"
+          cat <<EOF > "$DEB_ROOT/DEBIAN/control"
+          Package: pocket
+          Version: ${VER}
+          Section: utils
+          Priority: optional
+          Architecture: ${DEB_ARCH}
+          Maintainer: ikykalok <github.com/ikykalok>
+          Depends: libgtk-3-0, libsecret-1-0
+          Description: Pocket - Fast, local-first personal finance & expense manager
+          EOF
+          fakeroot dpkg-deb --build "$DEB_ROOT" "dist/pocket_${VER}_${DEB_ARCH}.deb"
+
+          # 4. Fedora/openSUSE .rpm
+          RPM_TOP="$PWD/rpmbuild"
+          mkdir -p "$RPM_TOP"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+          cat <<EOF > "$RPM_TOP/SPECS/pocket.spec"
+          %global _build_id_links none
+          %global debug_package %{nil}
+          Name:           pocket
+          Version:        ${VER}
+          Release:        1
+          Summary:        Pocket personal finance manager
+          License:        GPL-3.0-or-later
+          BuildArch:      ${RPM_ARCH}
+          AutoReqProv:    no
+          Requires:       gtk3, libsecret
+
+          %description
+          Pocket - Fast, local-first personal finance & expense manager.
+
+          %install
+          mkdir -p %{buildroot}/opt/pocket %{buildroot}/usr/bin %{buildroot}/usr/share/applications %{buildroot}/usr/share/icons/hicolor/256x256/apps
+          cp -a $PWD/$BUNDLE_DIR/* %{buildroot}/opt/pocket/
+          ln -s /opt/pocket/pocket %{buildroot}/usr/bin/pocket
+          cp $PWD/packaging/linux/pocket.desktop %{buildroot}/usr/share/applications/pocket.desktop
+          cp $PWD/packaging/linux/pocket.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/pocket.png
+
+          %files
+          /opt/pocket
+          /usr/bin/pocket
+          /usr/share/applications/pocket.desktop
+          /usr/share/icons/hicolor/256x256/apps/pocket.png
+          EOF
+          rpmbuild --define "_topdir $RPM_TOP" -bb "$RPM_TOP/SPECS/pocket.spec"
+          cp "$RPM_TOP/RPMS/${RPM_ARCH}/pocket-${VER}-1.${RPM_ARCH}.rpm" "dist/"
+
+          # 5. AppImage + zsync
+          APPDIR="Pocket.AppDir"
+          mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib"
+          cp -a "$BUNDLE_DIR"/* "$APPDIR/usr/bin/"
+          cp packaging/linux/pocket.desktop "$APPDIR/pocket.desktop"
+          cp packaging/linux/pocket.png "$APPDIR/pocket.png"
+          ln -s pocket.png "$APPDIR/.DirIcon"
+          cat <<'EOF' > "$APPDIR/AppRun"
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          export LD_LIBRARY_PATH="$HERE/usr/bin/lib:${LD_LIBRARY_PATH:-}"
+          exec "$HERE/usr/bin/pocket" "$@"
+          EOF
+          chmod +x "$APPDIR/AppRun"
+
+          curl -fsSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${ARCH}.AppImage" -o appimagetool
+          chmod +x appimagetool
+          APPIMAGE_EXTRACT_AND_RUN=1 ARCH="$ARCH" ./appimagetool \
+            -u "gh-releases-zsync|ikykalok|Pocket-App|latest|Pocket-*-${ARCH}.AppImage.zsync" \
+            "$APPDIR" "dist/Pocket-${VER}-${ARCH}.AppImage"
+          ls -lh dist/
+
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: asset-linux-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: [meta, build-android, build-windows, build-macos, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 30
+          persist-credentials: false
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v6
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Prepare install.sh, SHA256SUMS.txt & verify 18 assets
+        run: |
+          VER="${{ needs.meta.outputs.version }}"
+          cp packaging/linux/install.sh release-assets/install.sh
+          chmod +x release-assets/install.sh
+
+          (
+            cd release-assets
+            sha256sum $(ls -1 | grep -v '^SHA256SUMS\.txt$' | sort) > SHA256SUMS.txt
+          )
+
+          expected=(
+            "Pocket-${VER}-android.apk"
+            "Pocket-${VER}-x64-setup.exe"
+            "Pocket-${VER}-arm64-setup.exe"
+            "Pocket-${VER}-macos-universal.dmg"
+            "pocket_${VER}_amd64.deb"
+            "pocket_${VER}_arm64.deb"
+            "pocket-${VER}-1.x86_64.rpm"
+            "pocket-${VER}-1.aarch64.rpm"
+            "Pocket-${VER}-x86_64.AppImage"
+            "Pocket-${VER}-x86_64.AppImage.zsync"
+            "Pocket-${VER}-aarch64.AppImage"
+            "Pocket-${VER}-aarch64.AppImage.zsync"
+            "Pocket-${VER}-linux-x86_64.tar.gz"
+            "Pocket-${VER}-linux-aarch64.tar.gz"
+            "Pocket-${VER}-linux-x86_64-cli.tar.xz"
+            "Pocket-${VER}-linux-aarch64-cli.tar.xz"
+            "install.sh"
+            "SHA256SUMS.txt"
+          )
+
+          for f in "${expected[@]}"; do
+            if [ ! -s "release-assets/$f" ]; then
+              echo "::error::Missing or empty release asset: $f"
+              exit 1
+            fi
+          done
+          ls -lh release-assets/
+
+      - name: Generate Release Body
+        run: |
+          VER="${{ needs.meta.outputs.version }}"
+          REPO="ikykalok/Pocket-App"
+          BASE="https://github.com/$REPO/releases/download/v${VER}"
+          cat <<EOF > release_body.md
+          # Pocket v${VER}
+
+          Pocket — Fast, local-first personal finance & expense manager across Android, Windows, macOS, and Linux. Powered by Kotlin, Rust, and Dart — private, offline-first, and built for speed.
+
+          ## ✨ What's New & Highlights
+          EOF
+          sed '1d' release.md >> release_body.md
+          cat <<EOF >> release_body.md
+
+          ## 📦 Downloads
+
+          | Download | Platform | Requirements |
+          | :--- | :--- | :--- |
+          | [Pocket-${VER}-x64-setup.exe](${BASE}/Pocket-${VER}-x64-setup.exe) | Windows (x64) | Windows 10 (2004+) or 11, 64-bit Intel or AMD |
+          | [Pocket-${VER}-arm64-setup.exe](${BASE}/Pocket-${VER}-arm64-setup.exe) | Windows (ARM64) | Windows 11 on ARM (Snapdragon) |
+          | [Pocket-${VER}-macos-universal.dmg](${BASE}/Pocket-${VER}-macos-universal.dmg) | macOS (Universal) | macOS 13.0 or newer, Apple Silicon or Intel |
+          | [pocket_${VER}_amd64.deb](${BASE}/pocket_${VER}_amd64.deb) | Ubuntu / Debian (x64) | Ubuntu 24.04+ or Debian 12+, 64-bit Intel/AMD |
+          | [pocket_${VER}_arm64.deb](${BASE}/pocket_${VER}_arm64.deb) | Ubuntu / Debian (ARM64) | Ubuntu 24.04+ or Debian 12+, 64-bit ARM |
+          | [pocket-${VER}-1.x86_64.rpm](${BASE}/pocket-${VER}-1.x86_64.rpm) | Fedora / openSUSE (x64) | Fedora 40+, 64-bit Intel/AMD |
+          | [pocket-${VER}-1.aarch64.rpm](${BASE}/pocket-${VER}-1.aarch64.rpm) | Fedora / openSUSE (ARM64) | Fedora 40+, 64-bit ARM |
+          | [Pocket-${VER}-x86_64.AppImage](${BASE}/Pocket-${VER}-x86_64.AppImage) | Other Linux (x64) | Linux with glibc 2.39+, 64-bit Intel/AMD |
+          | [Pocket-${VER}-aarch64.AppImage](${BASE}/Pocket-${VER}-aarch64.AppImage) | Other Linux (ARM64) | Linux with glibc 2.39+, 64-bit ARM |
+          | [Pocket-${VER}-linux-x86_64.tar.gz](${BASE}/Pocket-${VER}-linux-x86_64.tar.gz) | Linux Tarball (x64) | glibc 2.39+, 64-bit Intel/AMD |
+          | [Pocket-${VER}-linux-aarch64.tar.gz](${BASE}/Pocket-${VER}-linux-aarch64.tar.gz) | Linux Tarball (ARM64) | glibc 2.39+, 64-bit ARM |
+          | [Pocket-${VER}-linux-x86_64-cli.tar.xz](${BASE}/Pocket-${VER}-linux-x86_64-cli.tar.xz) | Linux Server CLI (x64) | glibc 2.39+, 64-bit Intel/AMD |
+          | [Pocket-${VER}-linux-aarch64-cli.tar.xz](${BASE}/Pocket-${VER}-linux-aarch64-cli.tar.xz) | Linux Server CLI (ARM64) | glibc 2.39+, 64-bit ARM |
+          | [Pocket-${VER}-android.apk](${BASE}/Pocket-${VER}-android.apk) | Android | Android 8.0 or newer (Permanently Signed) |
+
+          ## 🔐 Verification & Linux One-Line Install
+
+          All artifacts are listed with their cryptographic hashes in \`SHA256SUMS.txt\`.
+
+          On Linux (auto-detects architecture & package manager):
+
+          \`\`\`bash
+          curl -fsSL https://github.com/ikykalok/Pocket-App/releases/latest/download/install.sh | sh
+          \`\`\`
+          EOF
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.meta.outputs.version }}
+          name: Pocket v${{ needs.meta.outputs.version }}
+          body_path: release_body.md
+          files: release-assets/*
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true

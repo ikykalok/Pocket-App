@@ -1,0 +1,10 @@
+[package]
+name = "pocket_core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[lib]
+name = "pocket_core"
+crate-type = ["cdylib", "rlib"]

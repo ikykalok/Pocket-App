@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show kProfileMode, kReleaseMode;
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb, kProfileMode, kReleaseMode;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,7 +10,7 @@ import '../l10n/l10n.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  static const _version = String.fromEnvironment('FLUTTER_BUILD_NAME', defaultValue: '1.0.3');
+  static const _version = String.fromEnvironment('FLUTTER_BUILD_NAME', defaultValue: '1.0.4');
   static String get _buildType => kReleaseMode ? 'RELEASE' : (kProfileMode ? 'PROFILE' : 'DEBUG');
   static const _upiId = '7014180967@fam';
 
@@ -42,6 +43,10 @@ class AboutScreen extends StatelessWidget {
   }
 
   Future<void> _launchUpi(BuildContext context) async {
+    if (kIsWeb || !Platform.isAndroid) {
+      await _copyUpi(context);
+      return;
+    }
     try {
       final uri = Uri.parse('upi://pay?pa=$_upiId&pn=Alok&cu=INR');
       final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);

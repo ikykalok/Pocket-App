@@ -49,6 +49,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Rust build artifacts
+rust/target/
+
 # Local machine config (SDK path) and generated caches
 android/local.properties
 android/key.properties
