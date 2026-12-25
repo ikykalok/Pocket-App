@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../settings/app_settings.dart';
 import '../settings/app_theme_engine.dart';
+import '../widgets/theme_transition_host.dart';
 
-/// Theme & Colours page matching the 8-mode grid and Colour Palette controls.
+/// Theme & Colours page matching the Theme Mode grid, Colour Palette controls,
+/// and organic ink-spread transitions originating from each tap.
 class ThemeScreen extends StatelessWidget {
   const ThemeScreen({super.key});
 
@@ -18,12 +20,56 @@ class ThemeScreen extends StatelessWidget {
     Color(0xFF0D9488),
   ];
 
-  Future<void> _selectTheme(AppTheme mode) async {
+  Color _inkColorFor(AppTheme mode, ThemeData theme) => switch (mode) {
+        AppTheme.nothing || AppTheme.nothingLight => nothingRed,
+        AppTheme.notype => notypeGreen,
+        AppTheme.monochrome || AppTheme.monochromeOled => theme.colorScheme.onSurface,
+        _ => theme.colorScheme.primary,
+      };
+
+  Future<void> _selectTheme(
+    BuildContext context,
+    AppTheme mode,
+    Offset? tapOrigin,
+  ) async {
     AppHaptics.selection();
-    if (AppSettings.appStyle.value != WidgetStyle.plain) {
-      await AppSettings.setAppStyle(WidgetStyle.plain);
-    }
-    await AppSettings.setTheme(mode);
+    final ink = _inkColorFor(mode, Theme.of(context));
+    await ThemeTransitionController.instance.triggerThemeChange(
+      tapOrigin: tapOrigin,
+      inkColor: ink,
+      applyChange: () async {
+        if (AppSettings.appStyle.value != WidgetStyle.plain) {
+          await AppSettings.setAppStyle(WidgetStyle.plain);
+        }
+        await AppSettings.setTheme(mode);
+      },
+    );
+  }
+
+  Future<void> _toggleDynamic(
+    BuildContext context,
+    bool next,
+    Offset? tapOrigin,
+  ) async {
+    AppHaptics.selection();
+    await ThemeTransitionController.instance.triggerThemeChange(
+      tapOrigin: tapOrigin,
+      inkColor: Theme.of(context).colorScheme.primary,
+      applyChange: () => AppSettings.setDynamicColor(next),
+    );
+  }
+
+  Future<void> _selectSeedColor(
+    BuildContext context,
+    Color color,
+    Offset? tapOrigin,
+  ) async {
+    AppHaptics.selection();
+    await ThemeTransitionController.instance.triggerThemeChange(
+      tapOrigin: tapOrigin,
+      inkColor: color,
+      applyChange: () => AppSettings.setSeedColor(color.toARGB32()),
+    );
   }
 
   @override
@@ -50,6 +96,8 @@ class ThemeScreen extends StatelessWidget {
                 final currentMode = AppSettings.theme.value;
                 final isDynamic = AppSettings.dynamicColor.value;
                 final seedColor = Color(AppSettings.seedColor.value);
+                final isNotype = currentMode == AppTheme.notype;
+                final isLockedPalette = isNothing || isNotype;
 
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
@@ -71,7 +119,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'NOTHING',
                             darkPreview: true,
                             selected: currentMode == AppTheme.nothing,
-                            onTap: () => _selectTheme(AppTheme.nothing),
+                            onTapAt: (pos) => _selectTheme(context, AppTheme.nothing, pos),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -80,7 +128,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'NOTHING LIGHT',
                             darkPreview: false,
                             selected: currentMode == AppTheme.nothingLight,
-                            onTap: () => _selectTheme(AppTheme.nothingLight),
+                            onTapAt: (pos) => _selectTheme(context, AppTheme.nothingLight, pos),
                           ),
                         ),
                       ],
@@ -93,7 +141,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'Follow system',
                             icon: Icons.brightness_auto_rounded,
                             selected: currentMode == AppTheme.system,
-                            onTap: () => _selectTheme(AppTheme.system),
+                            onTapAt: (pos) => _selectTheme(context, AppTheme.system, pos),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -102,7 +150,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'Light',
                             icon: Icons.light_mode_rounded,
                             selected: currentMode == AppTheme.light,
-                            onTap: () => _selectTheme(AppTheme.light),
+                            onTapAt: (pos) => _selectTheme(context, AppTheme.light, pos),
                           ),
                         ),
                       ],
@@ -115,7 +163,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'Dark',
                             icon: Icons.dark_mode_rounded,
                             selected: currentMode == AppTheme.dark,
-                            onTap: () => _selectTheme(AppTheme.dark),
+                            onTapAt: (pos) => _selectTheme(context, AppTheme.dark, pos),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -124,7 +172,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'AMOLED',
                             icon: Icons.contrast_rounded,
                             selected: currentMode == AppTheme.amoled,
-                            onTap: () => _selectTheme(AppTheme.amoled),
+                            onTapAt: (pos) => _selectTheme(context, AppTheme.amoled, pos),
                           ),
                         ),
                       ],
@@ -137,7 +185,7 @@ class ThemeScreen extends StatelessWidget {
                             title: 'Monochrome',
                             icon: Icons.tonality_rounded,
                             selected: currentMode == AppTheme.monochrome,
-                            onTap: () => _selectTheme(AppTheme.monochrome),
+                            onTapAt: (pos) => _selectTheme(context, AppTheme.monochrome, pos),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -146,9 +194,22 @@ class ThemeScreen extends StatelessWidget {
                             title: 'Monochrome OLED',
                             icon: Icons.tonality_rounded,
                             selected: currentMode == AppTheme.monochromeOled,
-                            onTap: () => _selectTheme(AppTheme.monochromeOled),
+                            onTapAt: (pos) => _selectTheme(context, AppTheme.monochromeOled, pos),
                           ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _NotypeModeCard(
+                            selected: currentMode == AppTheme.notype,
+                            onTapAt: (pos) => _selectTheme(context, AppTheme.notype, pos),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        const Expanded(child: SizedBox.shrink()),
                       ],
                     ),
                     Padding(
@@ -157,12 +218,42 @@ class ThemeScreen extends StatelessWidget {
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                      child: Text(
-                        'Colour Palette',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: cs.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Row(
+                        children: [
+                          Text(
+                            'Colour Palette',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: cs.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (isLockedPalette) ...[
+                            const SizedBox(width: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: cs.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: cs.outlineVariant),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.lock_outline_rounded, size: 12, color: cs.onSurfaceVariant),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'LOCKED',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: cs.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     Container(
@@ -175,9 +266,11 @@ class ThemeScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          InkWell(
+                          _TapCaptureBox(
+                            onTapAt: isLockedPalette
+                                ? null
+                                : (pos) => _toggleDynamic(context, !isDynamic, pos),
                             borderRadius: BorderRadius.circular(14),
-                            onTap: isNothing ? null : () => AppSettings.setDynamicColor(!isDynamic),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 4),
                               child: Row(
@@ -195,26 +288,32 @@ class ThemeScreen extends StatelessWidget {
                                   Expanded(
                                     child: Text(
                                       'Dynamic',
-                                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w500),
+                                      style: theme.textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w500,
+                                        color: isLockedPalette ? cs.onSurfaceVariant : cs.onSurface,
+                                      ),
                                     ),
                                   ),
                                   Switch(
-                                    value: isDynamic && !isNothing,
-                                    onChanged: isNothing ? null : (v) => AppSettings.setDynamicColor(v),
+                                    value: isDynamic && !isLockedPalette,
+                                    onChanged: isLockedPalette
+                                        ? null
+                                        : (v) => _toggleDynamic(context, v, null),
                                   ),
                                 ],
                               ),
                             ),
                           ),
-                          if (!isDynamic && !isNothing) ...[
+                          if (!isDynamic && !isLockedPalette) ...[
                             const SizedBox(height: 16),
                             Wrap(
                               spacing: 12,
                               runSpacing: 12,
                               children: [
                                 for (final c in _presetColors)
-                                  GestureDetector(
-                                    onTap: () => AppSettings.setSeedColor(c.toARGB32()),
+                                  _TapCaptureBox(
+                                    onTapAt: (pos) => _selectSeedColor(context, c, pos),
+                                    borderRadius: BorderRadius.circular(999),
                                     child: Container(
                                       width: 40,
                                       height: 40,
@@ -250,18 +349,52 @@ class ThemeScreen extends StatelessWidget {
   }
 }
 
+/// Captures exact global tap coordinates so ink-spread transitions originate
+/// directly under the user's finger.
+class _TapCaptureBox extends StatefulWidget {
+  const _TapCaptureBox({
+    required this.child,
+    required this.borderRadius,
+    this.onTapAt,
+  });
+
+  final Widget child;
+  final BorderRadius borderRadius;
+  final ValueChanged<Offset?>? onTapAt;
+
+  @override
+  State<_TapCaptureBox> createState() => _TapCaptureBoxState();
+}
+
+class _TapCaptureBoxState extends State<_TapCaptureBox> {
+  Offset? _lastDown;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTapDown: widget.onTapAt == null ? null : (d) => _lastDown = d.globalPosition,
+      child: InkWell(
+        borderRadius: widget.borderRadius,
+        onTap: widget.onTapAt == null ? null : () => widget.onTapAt!(_lastDown),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class _NothingModeCard extends StatelessWidget {
   const _NothingModeCard({
     required this.title,
     required this.darkPreview,
     required this.selected,
-    required this.onTap,
+    required this.onTapAt,
   });
 
   final String title;
   final bool darkPreview;
   final bool selected;
-  final VoidCallback onTap;
+  final ValueChanged<Offset?> onTapAt;
 
   @override
   Widget build(BuildContext context) {
@@ -271,9 +404,9 @@ class _NothingModeCard extends StatelessWidget {
     return Material(
       color: tokens.surface1,
       borderRadius: radius,
-      child: InkWell(
+      child: _TapCaptureBox(
         borderRadius: radius,
-        onTap: onTap,
+        onTapAt: onTapAt,
         child: Container(
           decoration: BoxDecoration(
             borderRadius: radius,
@@ -333,18 +466,94 @@ class _NothingModeCard extends StatelessWidget {
   }
 }
 
+class _NotypeModeCard extends StatelessWidget {
+  const _NotypeModeCard({
+    required this.selected,
+    required this.onTapAt,
+  });
+
+  final bool selected;
+  final ValueChanged<Offset?> onTapAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(22);
+
+    return Material(
+      color: notypePaper,
+      borderRadius: radius,
+      child: _TapCaptureBox(
+        borderRadius: radius,
+        onTapAt: onTapAt,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              color: selected ? notypeGreen : notypeLine,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Signature 5-bar Notype emblem (4 charcoal, 1 Fjord Green)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: notypeSurface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: notypeLine),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    for (final (i, h) in [8.0, 14.0, 11.0, 15.0, 9.0].indexed) ...[
+                      Container(
+                        width: 2.5,
+                        height: h,
+                        decoration: BoxDecoration(
+                          color: i == 3 ? notypeGreen : notypeInk,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      if (i < 4) const SizedBox(width: 3),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'NoType',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'SpecialElite',
+                  fontSize: 15,
+                  letterSpacing: 0.4,
+                  color: notypeInk,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _StandardModeCard extends StatelessWidget {
   const _StandardModeCard({
     required this.title,
     required this.icon,
     required this.selected,
-    required this.onTap,
+    required this.onTapAt,
   });
 
   final String title;
   final IconData icon;
   final bool selected;
-  final VoidCallback onTap;
+  final ValueChanged<Offset?> onTapAt;
 
   @override
   Widget build(BuildContext context) {
@@ -355,9 +564,9 @@ class _StandardModeCard extends StatelessWidget {
     return Material(
       color: selected ? cs.primaryContainer.withValues(alpha: 0.45) : cs.surfaceContainerLow,
       borderRadius: radius,
-      child: InkWell(
+      child: _TapCaptureBox(
         borderRadius: radius,
-        onTap: onTap,
+        onTapAt: onTapAt,
         child: Container(
           decoration: BoxDecoration(
             borderRadius: radius,

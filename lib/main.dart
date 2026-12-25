@@ -17,6 +17,7 @@ import 'shell.dart';
 import 'sync/sync_service.dart';
 import 'utils/quick_add.dart';
 import 'widgets/startup_error.dart';
+import 'widgets/theme_transition_host.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -80,57 +81,59 @@ class PocketSenseApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        AppSettings.locale,
-        AppSettings.theme,
-        AppSettings.appStyle,
-        AppSettings.selectedFont,
-        AppSettings.customFontPath,
-        AppSettings.dynamicColor,
-        AppSettings.seedColor,
-      ]),
-      builder: (context, _) => MaterialApp(
-        onGenerateTitle: (c) => c.l10n.appTitle,
-        debugShowCheckedModeBanner: false,
-        locale: AppSettings.locale.value,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: appLocalizationsDelegates,
-        localeResolutionCallback: (device, _) {
-          final resolved = resolveAppLocale(AppSettings.locale.value, device);
-          AppSettings.applyToIntl(resolved);
-          return resolved;
-        },
-        themeMode: switch (AppSettings.theme.value) {
-          AppTheme.system || AppTheme.monochrome => ThemeMode.system,
-          AppTheme.light || AppTheme.nothingLight => ThemeMode.light,
-          AppTheme.dark || AppTheme.amoled || AppTheme.nothing || AppTheme.monochromeOled => ThemeMode.dark,
-        },
-        theme: buildPocketTheme(
-          brightness: Brightness.light,
-          appThemeMode: AppSettings.theme.value,
-          selectedFont: AppSettings.selectedFont.value,
-          dynamicColor: AppSettings.dynamicColor.value,
-          seedColorValue: AppSettings.seedColor.value,
-          widgetStyle: AppSettings.appStyle.value,
-        ),
-        darkTheme: buildPocketTheme(
-          brightness: Brightness.dark,
-          appThemeMode: AppSettings.theme.value,
-          selectedFont: AppSettings.selectedFont.value,
-          dynamicColor: AppSettings.dynamicColor.value,
-          seedColorValue: AppSettings.seedColor.value,
-          widgetStyle: AppSettings.appStyle.value,
-        ),
-        // Above the Navigator, so the lock covers every route and dialog. The
-        // vault (Linux without a keyring) opens first: the lock's PIN is in it.
-        builder: (context, child) => StyleFrame(
-          style: AppSettings.appStyle.value,
-          child: VaultGate(onErase: _eraseAndRestart, child: LockGate(onEraseAll: _eraseAndRestart, child: child!)),
-        ),
-        home: ValueListenableBuilder<int>(
-          valueListenable: _generation,
-          builder: (_, generation, _) => Boot(key: ValueKey(generation)),
+    return ThemeTransitionHost(
+      child: ListenableBuilder(
+        listenable: Listenable.merge([
+          AppSettings.locale,
+          AppSettings.theme,
+          AppSettings.appStyle,
+          AppSettings.selectedFont,
+          AppSettings.customFontPath,
+          AppSettings.dynamicColor,
+          AppSettings.seedColor,
+        ]),
+        builder: (context, _) => MaterialApp(
+          onGenerateTitle: (c) => c.l10n.appTitle,
+          debugShowCheckedModeBanner: false,
+          locale: AppSettings.locale.value,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+          localeResolutionCallback: (device, _) {
+            final resolved = resolveAppLocale(AppSettings.locale.value, device);
+            AppSettings.applyToIntl(resolved);
+            return resolved;
+          },
+          themeMode: switch (AppSettings.theme.value) {
+            AppTheme.system || AppTheme.monochrome => ThemeMode.system,
+            AppTheme.light || AppTheme.nothingLight || AppTheme.notype => ThemeMode.light,
+            AppTheme.dark || AppTheme.amoled || AppTheme.nothing || AppTheme.monochromeOled => ThemeMode.dark,
+          },
+          theme: buildPocketTheme(
+            brightness: Brightness.light,
+            appThemeMode: AppSettings.theme.value,
+            selectedFont: AppSettings.selectedFont.value,
+            dynamicColor: AppSettings.dynamicColor.value,
+            seedColorValue: AppSettings.seedColor.value,
+            widgetStyle: AppSettings.appStyle.value,
+          ),
+          darkTheme: buildPocketTheme(
+            brightness: Brightness.dark,
+            appThemeMode: AppSettings.theme.value,
+            selectedFont: AppSettings.selectedFont.value,
+            dynamicColor: AppSettings.dynamicColor.value,
+            seedColorValue: AppSettings.seedColor.value,
+            widgetStyle: AppSettings.appStyle.value,
+          ),
+          // Above the Navigator, so the lock covers every route and dialog. The
+          // vault (Linux without a keyring) opens first: the lock's PIN is in it.
+          builder: (context, child) => StyleFrame(
+            style: AppSettings.appStyle.value,
+            child: VaultGate(onErase: _eraseAndRestart, child: LockGate(onEraseAll: _eraseAndRestart, child: child!)),
+          ),
+          home: ValueListenableBuilder<int>(
+            valueListenable: _generation,
+            builder: (_, generation, _) => Boot(key: ValueKey(generation)),
+          ),
         ),
       ),
     );

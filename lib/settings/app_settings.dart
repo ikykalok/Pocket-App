@@ -19,7 +19,8 @@ enum AppTheme {
   dark,
   amoled,
   monochrome,
-  monochromeOled;
+  monochromeOled,
+  notype;
 
   static const AppTheme black = amoled;
 }

@@ -6,6 +6,19 @@ import 'app_style.dart';
 
 const Color nothingRed = Color(0xFFD71921);
 
+// Notype Editorial palette tokens (from DESIGN.md & notype-main)
+const Color notypePaper = Color(0xFFEFEADF);
+const Color notypePaperDeep = Color(0xFFE2DCCF);
+const Color notypePaperAlt = Color(0xFFDED6C5);
+const Color notypeSurface = Color(0xFFFFFFFF);
+const Color notypeInk = Color(0xFF2A2825);
+const Color notypeMuted = Color(0xFF6B6458);
+const Color notypeGreen = Color(0xFF034F46);
+const Color notypeGreenDark = Color(0xFF162F2B);
+const Color notypePlum = Color(0xFF5E224A);
+const Color notypeError = Color(0xFFA94442);
+const Color notypeLine = Color(0x242A2825); // #2A2825 @ 14%
+
 /// Design tokens for the Nothing & Nothing Light themes.
 class NothingThemeTokens extends ThemeExtension<NothingThemeTokens> {
   const NothingThemeTokens({
@@ -134,6 +147,7 @@ TextTheme _applyFontToTextTheme(
   TextTheme base, {
   required String? userFontFamily,
   required bool isNothing,
+  required bool isNotype,
 }) {
   if (userFontFamily != null) {
     return base.apply(fontFamily: userFontFamily);
@@ -147,6 +161,17 @@ TextTheme _applyFontToTextTheme(
           headlineMedium: base.headlineMedium?.copyWith(fontFamily: 'DotGothic16'),
           headlineSmall: base.headlineSmall?.copyWith(fontFamily: 'DotGothic16'),
           titleLarge: base.titleLarge?.copyWith(fontFamily: 'DotGothic16'),
+        );
+  }
+  if (isNotype) {
+    return base.apply(fontFamily: 'Figtree').copyWith(
+          displayLarge: base.displayLarge?.copyWith(fontFamily: 'SpecialElite'),
+          displayMedium: base.displayMedium?.copyWith(fontFamily: 'SpecialElite'),
+          displaySmall: base.displaySmall?.copyWith(fontFamily: 'SpecialElite'),
+          headlineLarge: base.headlineLarge?.copyWith(fontFamily: 'SpecialElite'),
+          headlineMedium: base.headlineMedium?.copyWith(fontFamily: 'SpecialElite'),
+          headlineSmall: base.headlineSmall?.copyWith(fontFamily: 'SpecialElite'),
+          titleLarge: base.titleLarge?.copyWith(fontFamily: 'SpecialElite'),
         );
   }
   return base;
@@ -166,6 +191,7 @@ ThemeData buildPocketTheme({
   }
 
   final isNothing = appThemeMode == AppTheme.nothing || appThemeMode == AppTheme.nothingLight;
+  final isNotype = appThemeMode == AppTheme.notype;
   final isMonochrome = appThemeMode == AppTheme.monochrome || appThemeMode == AppTheme.monochromeOled;
   final isPureBlack = appThemeMode == AppTheme.amoled ||
       appThemeMode == AppTheme.monochromeOled ||
@@ -202,6 +228,35 @@ ThemeData buildPocketTheme({
       surfaceContainerHigh: t.surface2,
       surfaceContainerHighest: t.surface2,
     );
+  } else if (isNotype) {
+    scheme = ColorScheme.fromSeed(
+      seedColor: notypeGreen,
+      brightness: Brightness.light,
+      surface: notypePaper,
+    ).copyWith(
+      primary: notypeGreen,
+      onPrimary: Colors.white,
+      primaryContainer: notypePaperDeep,
+      onPrimaryContainer: notypeGreenDark,
+      secondary: notypeGreenDark,
+      onSecondary: Colors.white,
+      secondaryContainer: notypePaperAlt,
+      onSecondaryContainer: notypeInk,
+      tertiary: notypePlum,
+      onTertiary: Colors.white,
+      error: notypeError,
+      onError: Colors.white,
+      surface: notypePaper,
+      onSurface: notypeInk,
+      onSurfaceVariant: notypeMuted,
+      outline: notypeMuted,
+      outlineVariant: notypeLine,
+      surfaceContainerLowest: notypeSurface,
+      surfaceContainerLow: notypeSurface,
+      surfaceContainer: notypePaperDeep,
+      surfaceContainerHigh: notypePaperAlt,
+      surfaceContainerHighest: notypePaperAlt,
+    );
   } else {
     final defaultSeed = brightness == Brightness.light ? const Color(0xFF4F46E5) : const Color(0xFF818CF8);
     final seed = dynamicColor ? defaultSeed : Color(seedColorValue);
@@ -224,11 +279,12 @@ ThemeData buildPocketTheme({
   }
 
   final userFontFamily = selectedFont.fontFamily;
+  final effectiveBrightness = isNotype ? Brightness.light : brightness;
   final baseTheme = ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
     visualDensity: VisualDensity.adaptivePlatformDensity,
-    fontFamily: userFontFamily ?? (isNothing ? 'Inter' : null),
+    fontFamily: userFontFamily ?? (isNothing ? 'Inter' : (isNotype ? 'Figtree' : null)),
     fontFamilyFallback: fallback,
   );
 
@@ -236,18 +292,20 @@ ThemeData buildPocketTheme({
     baseTheme.textTheme,
     userFontFamily: userFontFamily,
     isNothing: isNothing,
+    isNotype: isNotype,
   );
   final primaryTextTheme = _applyFontToTextTheme(
     baseTheme.primaryTextTheme,
     userFontFamily: userFontFamily,
     isNothing: isNothing,
+    isNotype: isNotype,
   );
 
   final nothingTokens = isNothing
-      ? (brightness == Brightness.dark ? NothingThemeTokens.dark : NothingThemeTokens.light)
+      ? (effectiveBrightness == Brightness.dark ? NothingThemeTokens.dark : NothingThemeTokens.light)
       : NothingThemeTokens.none;
 
-  final overlayStyle = brightness == Brightness.dark
+  final overlayStyle = effectiveBrightness == Brightness.dark
       ? SystemUiOverlayStyle.light.copyWith(
           statusBarColor: Colors.transparent,
           systemNavigationBarColor: scheme.surface,
@@ -259,16 +317,20 @@ ThemeData buildPocketTheme({
           systemNavigationBarIconBrightness: Brightness.dark,
         );
 
-  final cardShape = isNothing || (isPureBlack && brightness == Brightness.dark)
+  final cardShape = isNothing || isNotype || (isPureBlack && effectiveBrightness == Brightness.dark)
       ? RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: isNothing ? nothingTokens.border : scheme.outlineVariant),
+          side: BorderSide(color: isNothing ? nothingTokens.border : (isNotype ? notypeLine : scheme.outlineVariant)),
         )
       : null;
 
+  final effectiveStyleColors = isNotype
+      ? const StyleColors(income: notypeGreen, expense: notypeError)
+      : styleColors(WidgetStyle.plain, effectiveBrightness);
+
   return baseTheme.copyWith(
     scaffoldBackgroundColor: scheme.surface,
-    canvasColor: isPureBlack && brightness == Brightness.dark ? scheme.surfaceContainer : scheme.surface,
+    canvasColor: isPureBlack && effectiveBrightness == Brightness.dark ? scheme.surfaceContainer : scheme.surface,
     textTheme: textTheme,
     primaryTextTheme: primaryTextTheme,
     appBarTheme: AppBarTheme(
@@ -279,42 +341,50 @@ ThemeData buildPocketTheme({
       scrolledUnderElevation: 0,
       systemOverlayStyle: overlayStyle,
       titleTextStyle: textTheme.titleLarge?.copyWith(
-        fontWeight: isNothing && userFontFamily == null ? FontWeight.normal : FontWeight.w600,
+        fontWeight: (isNothing || isNotype) && userFontFamily == null ? FontWeight.normal : FontWeight.w600,
         color: scheme.onSurface,
       ),
     ),
     cardTheme: CardThemeData(
       color: isNothing ? nothingTokens.surface1 : scheme.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
-      elevation: isNothing || isPureBlack ? 0 : null,
+      elevation: (isNothing || isNotype || isPureBlack) ? 0 : null,
       shape: cardShape,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: isNothing ? nothingTokens.surface1 : scheme.surfaceContainerHigh,
+      backgroundColor: isNothing ? nothingTokens.surface1 : (isNotype ? notypePaper : scheme.surfaceContainerHigh),
       surfaceTintColor: Colors.transparent,
+      shape: isNotype
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: notypeLine),
+            )
+          : null,
       titleTextStyle: textTheme.headlineSmall?.copyWith(color: scheme.onSurface),
       contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: isNothing ? nothingTokens.surface1 : scheme.surfaceContainerLow,
+      backgroundColor: isNothing ? nothingTokens.surface1 : (isNotype ? notypePaper : scheme.surfaceContainerLow),
       surfaceTintColor: Colors.transparent,
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: isNothing ? nothingTokens.surface1 : scheme.surfaceContainerHigh,
+      color: isNothing ? nothingTokens.surface1 : (isNotype ? notypeSurface : scheme.surfaceContainerHigh),
       surfaceTintColor: Colors.transparent,
       textStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurface),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: isNothing
           ? nothingTokens.surface1
-          : (isPureBlack && brightness == Brightness.dark ? Colors.black : scheme.surfaceContainer),
+          : (isPureBlack && effectiveBrightness == Brightness.dark
+              ? Colors.black
+              : (isNotype ? notypePaperDeep : scheme.surfaceContainer)),
       surfaceTintColor: Colors.transparent,
       indicatorColor: isNothing ? nothingRed.withValues(alpha: 0.16) : scheme.secondaryContainer,
       iconTheme: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return IconThemeData(
           color: selected
-              ? (isNothing ? nothingRed : scheme.onSecondaryContainer)
+              ? (isNothing ? nothingRed : (isNotype ? notypeGreen : scheme.onSecondaryContainer))
               : scheme.onSurfaceVariant,
         );
       }),
@@ -322,25 +392,35 @@ ThemeData buildPocketTheme({
         final selected = states.contains(WidgetState.selected);
         return textTheme.labelMedium?.copyWith(
           color: selected
-              ? (isNothing ? nothingRed : scheme.onSurface)
+              ? (isNothing ? nothingRed : (isNotype ? notypeGreen : scheme.onSurface))
               : scheme.onSurfaceVariant,
           fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
         );
       }),
     ),
     navigationRailTheme: NavigationRailThemeData(
-      backgroundColor: isNothing ? nothingTokens.surface1 : scheme.surface,
+      backgroundColor: isNothing ? nothingTokens.surface1 : (isNotype ? notypePaperDeep : scheme.surface),
       indicatorColor: isNothing ? nothingRed.withValues(alpha: 0.16) : scheme.secondaryContainer,
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: isNothing ? nothingRed : scheme.primaryContainer,
-      foregroundColor: isNothing ? Colors.white : scheme.onPrimaryContainer,
+      backgroundColor: isNothing ? nothingRed : (isNotype ? notypeGreen : scheme.primaryContainer),
+      foregroundColor: (isNothing || isNotype) ? Colors.white : scheme.onPrimaryContainer,
+      shape: isNotype ? const StadiumBorder() : null,
     ),
-    bottomNavigationBarTheme: isPureBlack && brightness == Brightness.dark
-        ? BottomNavigationBarThemeData(backgroundColor: scheme.surface)
+    dividerTheme: isNotype
+        ? const DividerThemeData(color: notypeLine, thickness: 1)
         : null,
+    bottomNavigationBarTheme: isPureBlack && effectiveBrightness == Brightness.dark
+        ? BottomNavigationBarThemeData(backgroundColor: scheme.surface)
+        : (isNotype
+            ? const BottomNavigationBarThemeData(
+                backgroundColor: notypePaperDeep,
+                selectedItemColor: notypeGreen,
+                unselectedItemColor: notypeMuted,
+              )
+            : null),
     extensions: [
-      styleColors(WidgetStyle.plain, brightness),
+      effectiveStyleColors,
       nothingTokens,
     ],
   );

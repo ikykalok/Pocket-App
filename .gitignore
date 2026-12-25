@@ -63,6 +63,9 @@ LOCAL_SIGNING_BACKUP_DO_NOT_PUSH.txt
 orignal app/
 appreance/
 new icon/
+notype-main/
+DESIGN.md
+notype.io-DESIGN.md
 !android/app/src/main/**
 
 # Widget Preview related
