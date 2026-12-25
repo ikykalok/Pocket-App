@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../settings/app_settings.dart';
 import '../settings/app_theme_engine.dart';
+import '../widgets/squash_toggle.dart';
 import '../widgets/theme_transition_host.dart';
 
 /// Theme & Colours page matching the Theme Mode grid, Colour Palette controls,
@@ -91,6 +92,8 @@ class ThemeScreen extends StatelessWidget {
                 AppSettings.theme,
                 AppSettings.dynamicColor,
                 AppSettings.seedColor,
+                AppSettings.inkTransitionEnabled,
+                AppSettings.inkTransitionDuration,
               ]),
               builder: (context, _) {
                 final currentMode = AppSettings.theme.value;
@@ -98,6 +101,8 @@ class ThemeScreen extends StatelessWidget {
                 final seedColor = Color(AppSettings.seedColor.value);
                 final isNotype = currentMode == AppTheme.notype;
                 final isLockedPalette = isNothing || isNotype;
+                final inkEnabled = AppSettings.inkTransitionEnabled.value;
+                final inkDuration = AppSettings.inkTransitionDuration.value;
 
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
@@ -294,8 +299,9 @@ class ThemeScreen extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  Switch(
+                                  SquashToggle(
                                     value: isDynamic && !isLockedPalette,
+                                    enabled: !isLockedPalette,
                                     onChanged: isLockedPalette
                                         ? null
                                         : (v) => _toggleDynamic(context, v, null),
@@ -335,6 +341,157 @@ class ThemeScreen extends StatelessWidget {
                               ],
                             ),
                           ],
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 22),
+                      child: Divider(color: cs.outlineVariant.withValues(alpha: 0.35)),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                      child: Text(
+                        'Ink Transition',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: cs.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.3)),
+                      ),
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => AppSettings.setInkTransitionEnabled(!inkEnabled),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: cs.primaryContainer,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Icon(Icons.water_drop_outlined, color: cs.onPrimaryContainer),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Ink wipe transition',
+                                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w500),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Spread new themes from your tap like ink',
+                                          style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  SquashToggle(
+                                    value: inkEnabled,
+                                    onChanged: (v) => AppSettings.setInkTransitionEnabled(v),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          AnimatedOpacity(
+                            duration: const Duration(milliseconds: 180),
+                            opacity: inkEnabled ? 1.0 : 0.45,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      'Ink duration',
+                                      style: theme.textTheme.titleSmall?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: cs.onSurface,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: cs.primaryContainer,
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: Text(
+                                        '${inkDuration.toStringAsFixed(1)}s',
+                                        style: theme.textTheme.labelMedium?.copyWith(
+                                          color: cs.onPrimaryContainer,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Slider(
+                                  min: AppSettings.minInkDurationSeconds,
+                                  max: AppSettings.maxInkDurationSeconds,
+                                  divisions: 49,
+                                  value: inkDuration.clamp(
+                                    AppSettings.minInkDurationSeconds,
+                                    AppSettings.maxInkDurationSeconds,
+                                  ),
+                                  onChanged: inkEnabled
+                                      ? (v) => AppSettings.setInkTransitionDuration(v)
+                                      : null,
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '0.1s',
+                                        style: theme.textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant),
+                                      ),
+                                      GestureDetector(
+                                        onTap: inkEnabled
+                                            ? () {
+                                                AppHaptics.selection();
+                                                AppSettings.setInkTransitionDuration(
+                                                  AppSettings.defaultInkDurationSeconds,
+                                                );
+                                              }
+                                            : null,
+                                        child: Text(
+                                          '1.5s default',
+                                          style: theme.textTheme.labelSmall?.copyWith(
+                                            color: cs.primary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '5.0s',
+                                        style: theme.textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),

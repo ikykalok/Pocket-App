@@ -74,6 +74,12 @@ class AppSettings {
   static const _seedColorKey = 'seedColor';
   static const _highRefreshRateKey = 'highRefreshRate';
   static const _hapticsKey = 'haptics';
+  static const _inkTransitionEnabledKey = 'inkTransitionEnabled';
+  static const _inkTransitionDurationKey = 'inkTransitionDuration';
+
+  static const double defaultInkDurationSeconds = 1.5;
+  static const double minInkDurationSeconds = 0.1;
+  static const double maxInkDurationSeconds = 5.0;
 
   /// The chosen UI language, or null to follow the system.
   static final ValueNotifier<Locale?> locale = ValueNotifier(null);
@@ -85,6 +91,8 @@ class AppSettings {
   static final seedColor = ValueNotifier(0xFF1E88E5);
   static final highRefreshRate = ValueNotifier(true);
   static final haptics = ValueNotifier(true);
+  static final inkTransitionEnabled = ValueNotifier(true);
+  static final inkTransitionDuration = ValueNotifier<double>(defaultInkDurationSeconds);
 
   /// First-run onboarding progress: 0 = choose data, 1 = security, 2 = done.
   /// Saved per step, so closing the app mid-way resumes where it stopped
@@ -173,6 +181,8 @@ class AppSettings {
         _prefs.getInt(_seedColorKey), // 23
         _prefs.getBool(_highRefreshRateKey), // 24
         _prefs.getBool(_hapticsKey), // 25
+        _prefs.getBool(_inkTransitionEnabledKey), // 26
+        _prefs.getDouble(_inkTransitionDurationKey), // 27
       ]);
 
       locale.value = parseLocaleTag(results[0] as String?);
@@ -210,6 +220,9 @@ class AppSettings {
       seedColor.value = (results[23] as int?) ?? 0xFF1E88E5;
       highRefreshRate.value = (results[24] as bool?) ?? true;
       haptics.value = (results[25] as bool?) ?? true;
+      inkTransitionEnabled.value = (results[26] as bool?) ?? true;
+      final rawDuration = (results[27] as double?) ?? defaultInkDurationSeconds;
+      inkTransitionDuration.value = rawDuration.clamp(minInkDurationSeconds, maxInkDurationSeconds);
       if (!privateScreen.value) await _applyPrivateScreen();
       if (defaultTargetPlatform == TargetPlatform.android) {
         unawaited(_syncActiveAppIcon());
@@ -372,6 +385,17 @@ class AppSettings {
   static Future<void> setHaptics(bool enabled) async {
     haptics.value = enabled;
     await _prefs.setBool(_hapticsKey, enabled);
+  }
+
+  static Future<void> setInkTransitionEnabled(bool enabled) async {
+    inkTransitionEnabled.value = enabled;
+    await _prefs.setBool(_inkTransitionEnabledKey, enabled);
+  }
+
+  static Future<void> setInkTransitionDuration(double seconds) async {
+    final clamped = (seconds.clamp(minInkDurationSeconds, maxInkDurationSeconds) * 10).round() / 10.0;
+    inkTransitionDuration.value = clamped;
+    await _prefs.setDouble(_inkTransitionDurationKey, clamped);
   }
 
   static Future<void> _applyHighRefreshRate() async {

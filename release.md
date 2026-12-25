@@ -1,11 +1,12 @@
-# Pocket v1.0.5
+# Pocket v1.0.6
 
 ## 🎨 What's New
-- **New `NoType` Theme:** Inspired by the *Notype Editorial* analog stationery design system — warm Ivory Mist paper (`#EFEADF`), crisp paper surfaces (`#FFFFFF`), charcoal ink (`#2A2825`), Fjord Green (`#034F46`) & Lacquer Green (`#162F2B`) accents, hairline borders, and authentic **Special Elite** + **Figtree** typography (with locked signature palette).
-- **Organic Ink-Spread Theme Transition:** Switching between any themes now triggers a fluid, irregular ink-bleed transition radiating outward from your exact tap point at 60–120Hz with a subtle liquid-ink rim.
+- **Upgraded Ink-Splatter Theme Transition:** Fixed the overly fast transition bug so the ink wave now spans the full configured duration (`1.5s` default), featuring a bold multi-lobe painterly ink contour and detached satellite ink droplets ahead of the advancing wave.
+- **Ink Transition Controls (`Theme & Colours`):**
+  - Added an **Ink wipe transition** On/Off switch powered by custom **Toggle Squash** physics (knob stretches horizontally as it slides, then lands round).
+  - Added an **Ink duration** slider (`0.1s` min to `5.0s` max, `1.5s` default with quick tap-to-reset).
 
-## ✨ Visual Craft & Polish
-- Placed `NoType` cleanly at the end of the **Theme Mode** grid with a bespoke 5-bar waveform card preview.
-- Preserved Universal APK compatibility across all Android phones and tablets (`arm64-v8a`, `armeabi-v7a`, `x86_64`) and permanent release signing (`versionCode 8`) for seamless in-place updates.
+## 🛠️ Build & Compatibility
+- Preserved Universal APK compatibility across all Android devices (`arm64-v8a`, `armeabi-v7a`, `x86_64`) and permanent release signing (`versionCode 9`).
 
 <!-- Future updates: always update release.md with the new version header and concise structured changelog whenever the app is updated. -->
